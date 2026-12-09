@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#102d28" />
+<title>蜘蛛纸牌 · Spider Solitaire</title>
+<style>
+  :root{
+    --felt:#155346;--felt-deep:#0d3c33;--gold:#e9c77d;--cream:#f8f3e8;
+    --card-w:clamp(62px,7.05vw,94px);--card-h:clamp(88px,10vw,132px);
+    --shadow:0 12px 26px rgba(0,0,0,.26);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--cream);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:radial-gradient(ellipse at 50% -15%,#275e51 0%,#102f29 48%,#091d1a 100%);}
+  button,select{font:inherit}
+  button{cursor:pointer}
+  .app{max-width:1500px;margin:0 auto;padding:22px clamp(12px,2.2vw,32px) 30px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand-mark{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#f1d99f,#bd9251);display:grid;place-items:center;color:#193b32;font-size:25px;box-shadow:0 6px 20px #0005}
+  h1{font-size:clamp(21px,2.5vw,29px);letter-spacing:1px;margin:0;font-weight:800}
+  .subtitle{font-size:12px;color:#c0d5cd;letter-spacing:2px;margin-top:3px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{border:1px solid #ffffff28;color:#f7f1e4;background:#ffffff12;padding:10px 14px;border-radius:11px;transition:.18s;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:650;}
+  .btn:hover{background:#ffffff22;transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{background:linear-gradient(135deg,#f0d69e,#c99d5a);color:#203d34;border:0;box-shadow:0 5px 14px #0003}
+  .btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+  .select-wrap{position:relative}
+  select{appearance:none;border:1px solid #ffffff30;border-radius:11px;padding:10px 34px 10px 13px;background:#ffffff12;color:#f7f1e4;outline:none;font-size:13px;cursor:pointer}
+  select option{background:#163d34;color:#fff}
+  .select-wrap:after{content:"▾";position:absolute;right:12px;top:8px;pointer-events:none;color:#dfd2b3}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(100px,1fr));gap:10px;margin-bottom:18px}
+  .stat{background:linear-gradient(145deg,#ffffff13,#ffffff08);border:1px solid #ffffff19;border-radius:13px;padding:11px 15px;display:flex;align-items:center;justify-content:space-between;min-height:62px}
+  .stat-label{font-size:11px;color:#b5cec4;letter-spacing:1px}
+  .stat-value{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff4d8}
+  .table-area{background:linear-gradient(135deg,#17604e,#104638 65%,#0e4037);border:1px solid #ffffff26;border-radius:19px;padding:17px 15px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+  .table-area:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.14;background-image:radial-gradient(#d8edcf 0.6px,transparent .6px);background-size:9px 9px}
+  .table-top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+  .table-caption{font-size:12px;color:#d0e4d8;letter-spacing:1px}
+  .piles-left{display:flex;align-items:center;gap:10px}
+  .stock{width:var(--card-w);height:var(--card-h);border:1px solid #ffffff55;border-radius:8px;background:repeating-linear-gradient(45deg,#183e68 0 5px,#e8d9b7 5px 7px,#183e68 7px 12px);box-shadow:0 4px 10px #001e1880;position:relative;cursor:pointer;display:grid;place-items:center;transition:.15s}
+  .stock:after{content:"";position:absolute;inset:5px;border:1px solid #fff9;border-radius:5px}
+  .stock:hover{transform:translateY(-3px)}
+  .stock.empty{background:#ffffff0a;border:1px dashed #ffffff50;cursor:default;box-shadow:none}
+  .stock.empty:after{display:none}
+  .stock-count{position:absolute;bottom:-24px;font-size:11px;color:#d3e3d7;white-space:nowrap}
+  .deck-icon{color:#f5e8c9;font-size:27px;text-shadow:0 2px 4px #0008;z-index:1}
+  .completed{display:flex;gap:5px;align-items:center;min-height:26px}
+  .completed-stack{width:25px;height:34px;border-radius:4px;border:1px solid #e5d4aa;background:linear-gradient(145deg,#fff9e9,#d9c79d);color:#3e493a;display:grid;place-items:center;font-size:10px;font-weight:900;box-shadow:0 2px 4px #0004}
+  .completed-label{font-size:11px;color:#d3e4d8;margin-left:5px}
+  .board-scroll{overflow-x:auto;position:relative;z-index:1;padding:2px 0 6px;scrollbar-color:#b5c9b0 #0e4037;scrollbar-width:thin}
+  .board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(5px,.8vw,11px);min-width:850px;align-items:start}
+  .column{min-height:var(--card-h);position:relative;border:1px dashed #ffffff20;border-radius:8px;background:#ffffff06;transition:background .15s,border-color .15s;}
+  .column.drop-target{background:#f3d99c20;border-color:#f3d99caa}
+  .column.hint-target{outline:2px solid #f3d99c;outline-offset:2px}
+  .card-slot{position:relative;width:100%;height:var(--card-h);margin-bottom:calc(-1 * (var(--card-h) - 29px));}
+  .card-slot:last-child{margin-bottom:0}
+  .card{width:100%;height:var(--card-h);border-radius:7px;background:linear-gradient(145deg,#fffefa,#eee8d9);color:#26342f;border:1px solid #d4cdbd;box-shadow:0 3px 6px #001b1755;position:absolute;inset:0;overflow:hidden;user-select:none;touch-action:pan-y;transition:transform .14s,box-shadow .14s;}
+  .card.face-down{background-color:#163c62;background-image:repeating-linear-gradient(45deg,#e8d9b7 0 2px,transparent 2px 7px),repeating-linear-gradient(-45deg,#e8d9b7 0 2px,transparent 2px 7px);background-size:12px 12px;border:3px solid #e6d6b2;box-shadow:inset 0 0 0 2px #173a5d,0 3px 6px #001b1755;cursor:default}
+  .card.face-down:after{content:"✦";position:absolute;inset:5px;border:1px solid #f4e9d0a8;border-radius:3px;color:#f5e6c8;display:grid;place-items:center;font-size:21px;text-shadow:0 1px 3px #0008}
+  .card.red{color:#b83235}
+  .card .corner{position:absolute;top:5px;left:6px;display:flex;flex-direction:column;align-items:center;line-height:1;font-weight:850;gap:2px;font-size:clamp(11px,1.25vw,16px)}
+  .card .corner.bottom{top:auto;left:auto;right:6px;bottom:5px;transform:rotate(180deg)}
+  .card .corner small{font-size:clamp(10px,1.05vw,14px)}
+  .card .pip{position:absolute;inset:24% 0 18%;display:grid;place-items:center;font-size:clamp(25px,3vw,39px);opacity:.95}
+  .card .ornament{position:absolute;right:7px;top:5px;font-size:11px;opacity:.16}
+  .card.selected{transform:translateY(-10px);box-shadow:0 0 0 2px #f1d28c,0 8px 15px #001b1799;z-index:20!important}
+  .card.hint-card{box-shadow:0 0 0 3px #ffe28b,0 0 18px #ffe28b88;z-index:25!important}
+  .card[draggable="true"]{cursor:grab}
+  .card[draggable="true"]:active{cursor:grabbing}
+  .column.empty-column{min-height:var(--card-h)}
+  .column.empty-column:after{content:"";position:absolute;inset:0;border-radius:7px}
+  .instruction{display:flex;justify-content:space-between;gap:15px;align-items:center;color:#c2d8ce;font-size:12px;margin:14px 2px 0;flex-wrap:wrap}
+  .instruction strong{color:#f0d69e;font-weight:700}
+  .keyboard-hint{opacity:.8}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#f2dfb7;color:#243d34;padding:11px 18px;border-radius:12px;box-shadow:0 8px 25px #0006;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .modal-backdrop{position:fixed;inset:0;background:#051713bb;display:none;place-items:center;padding:20px;z-index:30;backdrop-filter:blur(5px)}
+  .modal-backdrop.show{display:grid}
+  .modal{width:min(400px,100%);background:linear-gradient(145deg,#1d5949,#10382f);border:1px solid #e9d09a66;border-radius:20px;padding:28px;text-align:center;box-shadow:0 20px 60px #0008}
+  .trophy{font-size:48px;margin-bottom:8px}
+  .modal h2{margin:0 0 8px;color:#f4dca9;font-size:25px}
+  .modal p{color:#cee0d6;font-size:13px;line-height:1.6}
+  .modal-stats{display:flex;justify-content:center;gap:25px;margin:20px 0}
+  .modal-stats b{display:block;font-size:22px;color:#fff3d3}
+  .modal-stats span{font-size:11px;color:#b9d0c5}
+  .modal .btn{justify-content:center}
+  @media(max-width:760px){.app{padding-top:14px}.stats{grid-template-columns:repeat(2,1fr)}.stat{min-height:55px;padding:9px 12px}.table-area{padding:13px 10px 18px}.toolbar{width:100%}.toolbar .btn{flex:1;justify-content:center;padding:9px 8px}.brand-mark{width:42px;height:42px}.table-top{align-items:flex-start}.completed-label{display:none}}
+  @media(max-width:430px){.subtitle{letter-spacing:1px}.btn{font-size:12px}.board{min-width:790px}.instruction{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">♠</div>
+      <div><h1>蜘蛛纸牌</h1><div class="subtitle">SPIDER SOLITAIRE · 经典纸牌</div></div>
+    </div>
+    <div class="toolbar">
+      <div class="select-wrap"><select id="difficulty" aria-label="选择难度"><option value="1">单色 · 入门</option><option value="2">双色 · 进阶</option><option value="4">四色 · 挑战</option></select></div>
+      <button class="btn primary" id="newGame">✦ 新游戏</button>
+      <button class="btn" id="undoBtn">↶ 撤销</button>
+      <button class="btn" id="hintBtn">✧ 提示</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="游戏状态">
+    <div class="stat"><div class="stat-label">得分</div><div class="stat-value" id="score">500</div></div>
+    <div class="stat"><div class="stat-label">已完成牌组</div><div class="stat-value" id="completedCount">0 / 8</div></div>
+    <div class="stat"><div class="stat-label">移动次数</div><div class="stat-value" id="moves">0</div></div>
+    <div class="stat"><div class="stat-label">用时</div><div class="stat-value" id="timer">00:00</div></div>
+  </section>
+
+  <main class="table-area">
+    <div class="table-top">
+      <div class="piles-left">
+        <div id="stock" class="stock" role="button" tabindex="0" aria-label="发牌">
+          <span class="deck-icon">✦</span><span class="stock-count" id="stockCount">5 次发牌</span>
+        </div>
+      </div>
+      <div class="completed" id="completedPiles" aria-label="已完成牌组">
+        <span class="completed-label">完成的 K → A 牌组</span>
+      </div>
+      <div class="table-caption">104 张牌 · 8 组同花顺</div>
+    </div>
+    <div class="board-scroll"><div class="board" id="board" aria-label="十列牌桌"></div></div>
+    <div class="instruction">
+      <span>操作：<strong>点击</strong>选中牌，再点击目标列；也可以拖动牌组。</span>
+      <span class="keyboard-hint">规则：同花色按 K → A 收齐一组 · 空列可放任意牌</span>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal-backdrop" id="winModal">
+  <div class="modal">
+    <div class="trophy">🏆</div>
+    <h2>恭喜通关！</h2>
+    <p>你完成了全部 8 组同花顺，牌桌已经清空。</p>
+    <div class="modal-stats">
+      <div><b id="finalScore">0</b><span>最终得分</span></div>
+      <div><b id="finalMoves">0</b><span>移动次数</span></div>
+      <div><b id="finalTime">00:00</b><span>用时</span></div>
+    </div>
+    <button class="btn primary" id="playAgain">再来一局</button>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const SUITS = [
+    {key:'S',symbol:'♠',color:'black',name:'黑桃'},
+    {key:'H',symbol:'♥',color:'red',name:'红桃'},
+    {key:'C',symbol:'♣',color:'black',name:'梅花'},
+    {key:'D',symbol:'♦',color:'red',name:'方块'}
+  ];
+  const RANK_LABEL = {1:'A',11:'J',12:'Q',13:'K'};
+  const $ = id => document.getElementById(id);
+  let state, history = [], selected = null, hint = null, startedAt = 0, timerHandle = null, toastHandle = null;
+
+  function cloneState(s){
+    return {columns:s.columns.map(col=>col.map(c=>({...c}))),stock:s.stock.map(c=>({...c})),completed:s.completed,score:s.score,moves:s.moves,gameOver:s.gameOver};
+  }
+  function rankText(rank){ return RANK_LABEL[rank] || String(rank); }
+  function shuffle(cards){
+    for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
+    return cards;
+  }
+  function createDeck(suitCount){
+    const active = SUITS.slice(0,suitCount);
+    const cards=[];
+    for(let n=0;n<8;n++){
+      const suit=active[n%active.length];
+      for(let rank=1;rank<=13;rank++) cards.push({id:`${n}-${suit.key}-${rank}`,suit:suit.key,symbol:suit.symbol,color:suit.color,rank,faceUp:false});
+    }
+    return shuffle(cards);
+  }
+  function newGame(){
+    if(timerHandle) clearInterval(timerHandle);
+    const suitCount=Number($('difficulty').value);
+    const deck=createDeck(suitCount);
+    const columns=Array.from({length:10},()=>[]);
+    for(let col=0;col<10;col++){
+      const amount=col<4?6:5;
+      for(let i=0;i<amount;i++){
+        const card=deck.pop();
+        card.faceUp=(i===amount-1);
+        columns[col].push(card);
+      }
+    }
+    state={columns,stock:deck,completed:0,score:500,moves:0,gameOver:false};
+    history=[];selected=null;hint=null;startedAt=Date.now();
+    timerHandle=setInterval(updateTimer,1000);
+    $('winModal').classList.remove('show');
+    render();updateTimer();
+  }
+  function saveHistory(){
+    history.push(cloneState(state));
+    if(history.length>100) history.shift();
+  }
+  function showToast(message){
+    const el=$('toast');el.textContent=message;el.classList.add('show');
+    clearTimeout(toastHandle);toastHandle=setTimeout(()=>el.classList.remove('show'),1900);
+  }
+  function updateTimer(){
+    if(!startedAt)return;
+    const seconds=Math.floor((Date.now()-startedAt)/1000);
+    $('timer').textContent=formatTime(seconds);
+  }
+  function formatTime(total){
+    const m=Math.floor(total/60),s=total%60;
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  function suitFor(card){return SUITS.find(s=>s.key===card.suit)||SUITS[0];}
+  function isMovableRun(col,index){
+    const cards=state.columns[col];
+    if(index<0||index>=cards.length||!cards[index].faceUp)return false;
+    for(let i=index;i<cards.length-1;i++){
+      const a=cards[i],b=cards[i+1];
+      if(!b.faceUp||a.suit!==b.suit||a.rank!==b.rank+1)return false;
+    }
+    return true;
+  }
+  function getRunStart(col,index){
+    const cards=state.columns[col];
+    if(!cards[index].faceUp)return -1;
+    // The selected card and every card above it must form a same-suit descending run.
+    return isMovableRun(col,index)?index:-1;
+  }
+  function isValidDestination(cards,targetCol){
+    if(cards.length===0)return false;
+    const dest=state.columns[targetCol];
+    if(dest.length===0)return true;
+    return dest[dest.length-1].rank===cards[0].rank+1;
+  }
+  function selectCard(col,index){
+    const cards=state.columns[col];
+    if(!cards[index].faceUp)return;
+    const start=getRunStart(col,index);
+    if(start<0){showToast('这叠牌不是同花色连续顺序，暂时不能整组移动');return;}
+    if(selected && selected.col===col && selected.index===start){selected=null;render();return;}
+    if(selected){
+      if(tryMove(selected.col,selected.index,col))return;
+    }
+    selected={col,index:start};hint=null;render();
+  }
+  function tryMove(fromCol,fromIndex,toCol){
+    if(state.gameOver||fromCol===toCol)return false;
+    const source=state.columns[fromCol];
+    if(fromIndex<0||fromIndex>=source.length)return false;
+    const moving=source.slice(fromIndex);
+    if(!moving.length||!moving[0].faceUp)return false;
+    if(!isValidDestination(moving,toCol)){
+      showToast('目标列需要空列，或比所选牌大一点的牌');return false;
+    }
+    saveHistory();
+    state.columns[toCol].push(...source.splice(fromIndex));
+    revealTop(fromCol);
+    state.moves++;state.score=Math.max(0,state.score-1);
+    selected=null;hint=null;
+    collectCompleted();
+    checkWin();render();
+    return true;
+  }
+  function revealTop(col){
+    const cards=state.columns[col];
+    if(cards.length && !cards[cards.length-1].faceUp)cards[cards.length-1].faceUp=true;
+  }
+  function collectCompleted(){
+    let found=true;
+    while(found){
+      found=false;
+      for(let col=0;col<10;col++){
+        const cards=state.columns[col];
+        if(cards.length<13)continue;
+        const run=cards.slice(-13);
+        const suit=run[0].suit;
+        const complete=run.every((card,i)=>card.faceUp&&card.suit===suit&&card.rank===13-i);
+        if(complete){cards.splice(-13,13);state.completed++;state.score+=100;revealTop(col);found=true;break;}
+      }
+    }
+  }
+  function dealStock(){
+    if(state.gameOver)return;
+    if(state.stock.length<10){showToast('牌堆已经发完了');return;}
+    if(state.columns.some(col=>col.length===0)){showToast('请先填满所有空列，再发下一轮牌');return;}
+    saveHistory();
+    for(let i=0;i<10;i++){
+      const card=state.stock.pop();card.faceUp=true;state.columns[i].push(card);
+    }
+    state.moves++;state.score=Math.max(0,state.score-1);selected=null;hint=null;
+    collectCompleted();checkWin();render();
+  }
+  function undo(){
+    if(!history.length){showToast('暂时没有可撤销的操作');return;}
+    state=history.pop();selected=null;hint=null;render();showToast('已撤销上一步');
+  }
+  function findHint(){
+    selected=null;hint=null;
+    // Prefer moves that expose a hidden card, then same-suit sequences, then any legal move.
+    let candidates=[];
+    for(let from=0;from<10;from++){
+      const col=state.columns[from];
+      for(let i=0;i<col.length;i++){
+        if(!col[i].faceUp)continue;
+        const moving=col.slice(i);
+        if(!isMovableRun(from,i))continue;
+        for(let to=0;to<10;to++){
+          if(to===from||!isValidDestination(moving,to))continue;
+          let priority=0;
+          if(i>0&&!col[i-1].faceUp)priority+=10;
+          if(moving.length>1)priority+=3;
+          if(state.columns[to].length===0)priority+=1;
+          candidates.push({from,index:i,to,priority});
+        }
+      }
+    }
+    candidates.sort((a,b)=>b.priority-a.priority);
+    if(candidates.length){
+      const h=candidates[0];hint={from:h.from,index:h.index,to:h.to};
+      showToast(`试试将第 ${h.from+1} 列的牌移到第 ${h.to+1} 列`);render();return;
+    }
+    if(state.stock.length>=10&&state.columns.every(col=>col.length>0)){
+      showToast('没有明显的移动了，可以点击牌堆发牌');return;
+    }
+    showToast('暂时找不到可行的移动');
+  }
+  function checkWin(){
+    if(state.completed===8){
+      state.gameOver=true;if(timerHandle)clearInterval(timerHandle);
+      const time=$('timer').textContent;
+      $('finalScore').textContent=state.score;$('finalMoves').textContent=state.moves;$('finalTime').textContent=time;
+      setTimeout(()=>$('winModal').classList.add('show'),350);
+    }
+  }
+  function createCardElement(card,col,index,isTop){
+    const slot=document.createElement('div');slot.className='card-slot';
+    const el=document.createElement('div');
+    el.className='card '+(card.faceUp?(card.color==='red'?'red':''):'face-down');
+    if(selected&&selected.col===col&&index>=selected.index)el.classList.add('selected');
+    if(hint&&hint.from===col&&index===hint.index)el.classList.add('hint-card');
+    el.dataset.col=String(col);el.dataset.index=String(index);
+    el.draggable=card.faceUp&&!state.gameOver;
+    if(card.faceUp){
+      const label=rankText(card.rank),sym=card.symbol;
+      el.innerHTML=`<span class="corner">${label}<small>${sym}</small></span><span class="pip">${sym}</span><span class="corner bottom">${label}<small>${sym}</small></span><span class="ornament">✦</span>`;
+      el.addEventListener('click',ev=>{ev.stopPropagation();selectCard(col,index);});
+      el.addEventListener('dragstart',ev=>{
+        if(!isMovableRun(col,index)){ev.preventDefault();showToast('只能拖动同花色连续递减的牌组');return;}
+        selected={col,index};
+        ev.dataTransfer.setData('text/plain',JSON.stringify({col,index}));
+        ev.dataTransfer.effectAllowed='move';
+        setTimeout(render,0);
+      });
+    }
+    slot.appendChild(el);
+    return slot;
+  }
+  function render(){
+    $('score').textContent=state.score;
+    $('completedCount').textContent=`${state.completed} / 8`;
+    $('moves').textContent=state.moves;
+    $('stockCount').textContent=`${Math.floor(state.stock.length/10)} 次发牌`;
+    $('undoBtn').disabled=history.length===0;
+    $('hintBtn').disabled=state.gameOver;
+    const stock=$('stock');
+    stock.classList.toggle('empty',state.stock.length<10);
+    stock.setAttribute('aria-disabled',state.stock.length<10?'true':'false');
+    stock.style.opacity=state.stock.length<10?'.5':'1';
+    const completed=$('completedPiles');
+    completed.innerHTML='<span class="completed-label">完成的 K → A 牌组</span>';
+    for(let i=0;i<state.completed;i++){
+      const pile=document.createElement('div');pile.className='completed-stack';pile.textContent='K♠';completed.insertBefore(pile,completed.firstChild);
+    }
+    const board=$('board');board.innerHTML='';
+    state.columns.forEach((col,colIndex)=>{
+      const column=document.createElement('div');column.className='column';
+      if(col.length===0)column.classList.add('empty-column');
+      if(hint&&hint.to===colIndex)column.classList.add('hint-target');
+      column.dataset.col=String(colIndex);
+      column.addEventListener('click',()=>{
+        if(selected){if(tryMove(selected.col,selected.index,colIndex))return;}
+      });
+      column.addEventListener('dragover',ev=>{ev.preventDefault();column.classList.add('drop-target');});
+      column.addEventListener('dragleave',()=>column.classList.remove('drop-target'));
+      column.addEventListener('drop',ev=>{
+        ev.preventDefault();column.classList.remove('drop-target');
+        try{const data=JSON.parse(ev.dataTransfer.getData('text/plain'));tryMove(data.col,data.index,colIndex);}catch(_){ }
+      });
+      col.forEach((card,index)=>column.appendChild(createCardElement(card,colIndex,index,index===col.length-1)));
+      board.appendChild(column);
+    });
+  }
+  $('stock').addEventListener('click',dealStock);
+  $('stock').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();dealStock();}});
+  $('newGame').addEventListener('click',newGame);
+  $('playAgain').addEventListener('click',newGame);
+  $('undoBtn').addEventListener('click',undo);
+  $('hintBtn').addEventListener('click',findHint);
+  $('difficulty').addEventListener('change',newGame);
+  newGame();
+})();
+</script>
+
+<!-- 游戏大厅返回入口 -->
+<style id="backHomeStyle">
+  #backHome{
+    position:fixed;left:14px;bottom:14px;z-index:2147483646;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:999px;
+    background:rgba(24,28,37,.78);
+    color:#fff !important;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;font-weight:700;line-height:1.2;letter-spacing:.02em;
+    text-decoration:none !important;
+    border:1px solid rgba(255,255,255,.24);
+    box-shadow:0 6px 20px rgba(0,0,0,.24);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .18s ease,transform .18s ease;
+  }
+  #backHome:hover{background:rgba(46,54,72,.92);transform:translateY(-2px)}
+  #backHome:active{transform:translateY(0) scale(.97)}
+  #backHome:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+  #backHome svg{width:14px;height:14px;flex:none}
+  @media print{#backHome{display:none}}
+</style>
+<a id="backHome" href="index.html" title="返回游戏大厅" aria-label="返回游戏大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><span>返回大厅</span></a>
+</body>
+</html>

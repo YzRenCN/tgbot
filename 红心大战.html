@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>红心大战 · Hearts</title>
+<style>
+:root{--felt:#075c45;--felt2:#064a38;--gold:#f3d58b;--ink:#17221d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#087454,var(--felt2));color:#fff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px;background:#042f25b8;border-bottom:1px solid #ffffff22}
+h1{font-size:clamp(20px,3vw,29px);margin:0;letter-spacing:.04em}header small{opacity:.75}
+button,select{font:inherit;border:1px solid #ffffff40;border-radius:9px;padding:9px 13px;background:#ffffff13;color:white;cursor:pointer}button:hover{background:#ffffff28}button:disabled{opacity:.35;cursor:not-allowed}
+select option{color:#17221d}.layout{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:16px}
+.table{min-height:600px;border:1px solid #ffffff25;border-radius:22px;background:radial-gradient(ellipse at center,#0b7757,#07533f 70%);box-shadow:0 18px 45px #00261d55;position:relative;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px}
+.seat{display:flex;align-items:center;justify-content:center;gap:8px;min-height:95px;flex-wrap:wrap;text-align:center}
+.seat.top{flex-direction:column}.seat.left,.seat.right{position:absolute;top:40%;flex-direction:column;max-width:100px}.seat.left{left:8px}.seat.right{right:8px}
+.player{font-weight:700;background:#032f24a8;border:1px solid #ffffff25;border-radius:20px;padding:5px 12px;font-size:13px}
+.player.active{outline:2px solid var(--gold);color:var(--gold)}.played{display:flex;gap:5px;min-height:75px;align-items:center;justify-content:center}
+.card{width:60px;height:86px;border-radius:8px;background:#fff;color:#17221d;box-shadow:0 3px 7px #00251c66;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;user-select:none;border:1px solid #ddd;font-weight:750;flex-shrink:0}
+.card .rank{font-size:18px;line-height:1}.card .suit{font-size:27px;line-height:1.2}.red{color:#c62836}.back{background:repeating-linear-gradient(45deg,#214eaa,#214eaa 5px,#d9e4ff 5px,#d9e4ff 7px);border:4px solid white}
+.hand{display:flex;justify-content:center;align-items:flex-end;gap:0;flex-wrap:wrap;padding:6px 0 2px;max-width:100%;min-height:112px}
+.hand .card{margin-left:-12px;cursor:pointer;transition:transform .12s,box-shadow .12s}.hand .card:first-child{margin-left:0}.hand .card:hover{transform:translateY(-12px);box-shadow:0 9px 14px #00251c88}.hand .card.selected{transform:translateY(-18px);outline:3px solid var(--gold)}
+.middle{display:flex;flex-direction:column;align-items:center;gap:10px;margin:auto}.trick-note{font-size:13px;opacity:.8;text-align:center}
+.sidebar{display:flex;flex-direction:column;gap:12px}.panel{background:#042f25b8;border:1px solid #ffffff25;border-radius:15px;padding:14px}.panel h2{font-size:16px;margin:0 0 10px;color:var(--gold)}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#ffffff0e;border-radius:9px;padding:8px}.stat strong{display:block;font-size:22px}.stat span{font-size:12px;opacity:.75}.scores{width:100%;border-collapse:collapse;font-size:13px}.scores td,.scores th{padding:6px 3px;border-bottom:1px solid #ffffff20;text-align:left}.scores td:last-child,.scores th:last-child{text-align:right}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.primary{background:#e8c875;color:#263326;border-color:#f7e6b1;font-weight:700}.status{font-weight:650;min-height:42px;color:#fff4cc}.hint{font-size:12px;opacity:.78}.overlay{position:absolute;inset:0;background:#001c16c9;display:none;align-items:center;justify-content:center;border-radius:22px;padding:20px;z-index:5}.dialog{background:#f7f1df;color:#20372d;border-radius:16px;padding:24px;max-width:420px;text-align:center;box-shadow:0 20px 60px #001c16aa}.dialog h2{margin-top:0}.dialog button{background:#075c45;color:white}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.table{min-height:570px}.sidebar{display:grid;grid-template-columns:1fr 1fr}.seat.left,.seat.right{top:37%;max-width:70px}.card{width:48px;height:70px}.hand .card{margin-left:-17px}.hand .card:first-child{margin-left:0}.card .rank{font-size:15px}.card .suit{font-size:22px}}
+@media(max-width:500px){.layout{padding:8px}.table{padding:8px;min-height:540px}.seat.left{left:2px}.seat.right{right:2px}.sidebar{grid-template-columns:1fr}.hand{padding-top:8px}.hand .card{margin-left:-25px}.hand .card:first-child{margin-left:0}.card{width:43px;height:66px}.top .card{width:43px}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<header><div><h1>♥ 红心大战 <small>HEARTS</small></h1><small>经典四人吃墩纸牌 · 避免收红心和黑桃 Q</small></div><div class="actions"><button id="new">新游戏</button><button id="rules">规则</button></div></header>
+<div class="layout">
+<section class="table" id="table">
+ <div class="seat top"><div class="player" id="name2">电脑 2</div><div class="played" id="play2"></div></div>
+ <div class="seat left"><div class="player" id="name1">电脑 1</div><div class="played" id="play1"></div></div>
+ <div class="seat right"><div class="player" id="name3">电脑 3</div><div class="played" id="play3"></div></div>
+ <div class="middle"><div class="status" id="status">正在发牌…</div><div class="trick-note" id="tricknote">每轮 13 墩 · 分数越低越好</div><div class="actions"><button id="pass" class="primary" disabled>确认传牌</button><button id="hint">提示</button></div></div>
+ <div class="seat" style="flex-direction:column"><div class="played" id="play0"></div><div class="player active" id="name0">你</div><div class="hand" id="hand"></div></div>
+ <div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogTitle">红心大战</h2><p id="dialogText"></p><button id="dialogBtn">继续</button></div></div>
+</section>
+<aside class="sidebar">
+ <div class="panel"><h2>本局数据</h2><div class="stats"><div class="stat"><strong id="round">1 / 13</strong><span>当前局数</span></div><div class="stat"><strong id="trick">0 / 13</strong><span>已完成墩数</span></div><div class="stat"><strong id="yourScore">0</strong><span>你的累计分</span></div><div class="stat"><strong id="moon">—</strong><span>月亮状态</span></div></div></div>
+ <div class="panel"><h2>累计分数</h2><table class="scores"><thead><tr><th>玩家</th><th>本局</th><th>总分</th></tr></thead><tbody id="scoreRows"></tbody></table><p class="hint">分数越低越好。达到 100 分时，累计分最低者获胜。</p></div>
+ <div class="panel"><h2>操作</h2><div class="actions"><button id="sort">整理手牌</button><button id="restart">重新开局</button></div><p class="hint">选择一张牌即可出牌。电脑玩家自动行动。开局先传三张牌（每局传牌方向轮换）。</p></div>
+</aside></div>
+<script>
+(()=>{
+const SUITS=['♣','♦','♠','♥'], NAMES=['你','电脑 1','电脑 2','电脑 3'];
+const rankName=r=>r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r);
+const cardText=c=>rankName(c.r)+c.s;
+const points=c=>(c.s==='♥'?1:(c.s==='♠'&&c.r===12?13:0));
+const $=id=>document.getElementById(id);
+let hands=[],scores=[0,0,0,0],roundScores=[0,0,0,0],trick=[],turn=0,leader=0,round=1,tricks=0,heartsBroken=false,phase='play',selected=[],passDir=1,passPicks=[],firstLead=true,gameOver=false;
+function deck(){let d=[];for(let s of SUITS)for(let r=1;r<=13;r++)d.push({s,r,id:s+r});return d}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function sortHand(h){h.sort((a,b)=>SUITS.indexOf(a.s)-SUITS.indexOf(b.s)||a.r-b.r)}
+function cardEl(c,small=false){let e=document.createElement('div');e.className='card'+('♦♥'.includes(c.s)?' red':'');e.innerHTML=`<span class="rank">${rankName(c.r)}</span><span class="suit">${c.s}</span>`;return e}
+function showDialog(title,text,button='继续',cb){$('dialogTitle').textContent=title;$('dialogText').textContent=text;$('dialogBtn').textContent=button;$('overlay').style.display='flex';$('dialogBtn').onclick=()=>{$('overlay').style.display='none';cb&&cb()}}
+function startRound(){
+ hands=[[],[],[],[]];roundScores=[0,0,0,0];trick=[];tricks=0;heartsBroken=false;phase='play';selected=[];passPicks=[];firstLead=true;gameOver=false;
+ let d=shuffle(deck());for(let i=0;i<52;i++)hands[i%4].push(d[i]);hands.forEach(sortHand);
+ passDir=(round-1)%4; // 0 left, 1 across, 2 right, 3 hold
+ if(passDir!==3){phase='pass';$('status').textContent='选择三张牌传给'+(['电脑 1','电脑 2','电脑 3'][passDir]);$('pass').disabled=true;}
+ else {phase='play';leader=hands.findIndex(h=>h.some(c=>c.s==='♣'&&c.r===2));turn=leader;$('status').textContent='本局不传牌：梅花 2 先出';}
+ render();if(phase==='pass')computerPass();else advance();
+}
+function computerPass(){for(let p=1;p<4;p++){let sorted=[...hands[p]].sort((a,b)=>passValue(b)-passValue(a));let picks=sorted.slice(0,3);hands[p]=hands[p].filter(c=>!picks.includes(c));hands[(p+passDir)%4].push(...picks);}}
+function passValue(c){return (c.s==='♠'&&c.r===12?100:0)+(c.s==='♠'&&c.r>=11?15:0)+(c.s==='♥'?12:0)+(c.r>=11?3:0)}
+function doPass(){if(passPicks.length!==3)return;let target=(0+passDir)%4;hands[0]=hands[0].filter(c=>!passPicks.includes(c));hands[target].push(...passPicks);passPicks=[];hands.forEach(sortHand);phase='play';leader=hands.findIndex(h=>h.some(c=>c.s==='♣'&&c.r===2));turn=leader;$('status').textContent='梅花 2 先出';render();advance()}
+function legalCards(p){let h=hands[p];if(trick.length===0){if(firstLead){let c=h.find(c=>c.s==='♣'&&c.r===2);return c?[c]:h}let nonHearts=h.filter(c=>c.s!=='♥');return !heartsBroken&&nonHearts.length?nonHearts:h}
+ let suit=trick[0].card.s;let follow=h.filter(c=>c.s===suit);if(follow.length)return follow;
+ if(tricks===0)return h.filter(c=>!(c.s==='♥'||(c.s==='♠'&&c.r===12)));return h}
+function play(p,c){if(phase!=='play'||p!==turn)return;let legal=legalCards(p);if(!legal.some(x=>x.id===c.id))return;
+ hands[p]=hands[p].filter(x=>x.id!==c.id);trick.push({p,card:c});if(c.s==='♥')heartsBroken=true;
+ selected=[];render();
+ if(trick.length===4){let leadSuit=trick[0].card.s,winner=trick.filter(x=>x.card.s===leadSuit).sort((a,b)=>b.card.r-a.card.r)[0].p;let pts=trick.reduce((a,x)=>a+points(x.card),0);roundScores[winner]+=pts;leader=winner;tricks++;$('status').textContent=`${NAMES[winner]} 赢得这一墩，获得 ${pts} 分`;render();setTimeout(()=>{trick=[];turn=leader;render();if(tricks===13)finishRound();else advance()},900)}
+ else{turn=(turn+1)%4;render();advance()}
+}
+function advance(){if(phase!=='play'||gameOver||trick.length===4)return;if(turn===0){$('status').textContent='轮到你出牌';render();return}setTimeout(()=>{if(phase!=='play'||turn===0||trick.length===4)return;let legal=legalCards(turn);let c=chooseAI(turn,legal);play(turn,c)},420)}
+function chooseAI(p,legal){let lead=trick.length?trick[0].card.s:null;let sorted=[...legal];if(trick.length===0){sorted.sort((a,b)=>points(a)-points(b)||a.r-b.r);return sorted[0]}let current=trick.filter(x=>x.card.s===lead).sort((a,b)=>b.card.r-a.card.r)[0];let canWin=sorted.filter(c=>c.s===lead&&c.r>current.card.r);if(canWin.length){canWin.sort((a,b)=>points(a)-points(b)||a.r-b.r);return canWin[0]}sorted.sort((a,b)=>points(b)-points(a)||b.r-a.r);return sorted[0]}
+function finishRound(){gameOver=true;let moon=roundScores.some(x=>x===26);if(moon){let p=roundScores.indexOf(26);roundScores=roundScores.map((x,i)=>i===p?0:26);$('moon').textContent=NAMES[p]+' 射月'}else $('moon').textContent='未发生';scores=scores.map((x,i)=>x+roundScores[i]);render();let msg=`本局结束！你的本局得分：${roundScores[0]}。`;if(moon)msg+='有人射月，其他三人各加 26 分。';if(scores.some(x=>x>=100)){let min=Math.min(...scores),w=scores.map((x,i)=>x===min?NAMES[i]:null).filter(Boolean).join('、');showDialog('游戏结束',`${msg}${w}以最低累计分获胜！`,'再玩一局',()=>{scores=[0,0,0,0];round=1;startRound()})}else showDialog(`第 ${round} 局结束`,msg+(round<13?'准备进入下一局。':'本轮结束。'),'下一局',()=>{round++;startRound()})}
+function render(){
+ $('round').textContent=Math.min(round,13)+' / 13';$('trick').textContent=tricks+' / 13';$('yourScore').textContent=scores[0];$('scoreRows').innerHTML=NAMES.map((n,i)=>`<tr><td>${n}</td><td>${roundScores[i]}</td><td>${scores[i]}</td></tr>`).join('');
+ for(let p=0;p<4;p++){let seat=p===0?0:p===1?1:p===2?2:3;$('name'+p).classList.toggle('active',p===turn&&phase==='play');$('play'+p).innerHTML='';let t=trick.find(x=>x.p===p);if(t)$('play'+p).appendChild(cardEl(t.card));}
+ $('hand').innerHTML='';let h=hands[0]||[];for(let c of h){let e=cardEl(c);if(selected.some(x=>x.id===c.id))e.classList.add('selected');e.onclick=()=>{if(phase==='pass'){if(passPicks.includes(c))passPicks=passPicks.filter(x=>x.id!==c.id);else if(passPicks.length<3)passPicks.push(c);selected=passPicks.slice();$('pass').disabled=passPicks.length!==3;$('status').textContent=`已选择 ${passPicks.length} / 3 张牌`;render()}else if(phase==='play'&&turn===0){play(0,c)}};$('hand').appendChild(e)}
+ $('pass').style.display=phase==='pass'?'inline-block':'none';$('pass').disabled=passPicks.length!==3;
+ $('tricknote').textContent=phase==='pass'?`传牌方向：${['左侧','对面','右侧','不传'][passDir]} · 已选 ${passPicks.length}/3`:`第 ${tricks+1} 墩 · ${heartsBroken?'红心已破':'红心尚未破'}`;
+}
+$('pass').onclick=doPass;$('new').onclick=()=>showDialog('开始新游戏','当前进度将被清除，确定重新开始吗？','新游戏',()=>{scores=[0,0,0,0];round=1;startRound()});
+$('restart').onclick=()=>showDialog('重新开局','本局进度将被清除。','重新开局',startRound);
+$('sort').onclick=()=>{sortHand(hands[0]);render()};
+$('hint').onclick=()=>{if(phase==='pass'){$('status').textContent='建议传走黑桃 Q、较大的黑桃和红心。';return}if(turn!==0)return;let c=legalCards(0)[0];if(c){$('status').textContent='提示：可以出 '+cardText(c);let es=[...$('hand').children];let i=hands[0].findIndex(x=>x.id===c.id);es[i]?.classList.add('selected');setTimeout(()=>es[i]?.classList.remove('selected'),900)}};
+$('rules').onclick=()=>showDialog('红心大战规则','每人 13 张牌，跟随首家花色；没有该花色时可垫其他牌。红心每张 1 分，黑桃 Q 为 13 分。首墩不能出分牌，红心未破时不能先出红心（除非手中只有红心）。一局 13 墩，累计达到 100 分后结束，分数最低者获胜。若一人收齐全部 26 分牌，则射月：其余玩家各加 26 分，该玩家本局记 0 分。','明白');
+startRound();
+})();
+</script>
+<!-- 游戏大厅返回入口 -->
+<style id="backHomeStyle">
+  #backHome{
+    position:fixed;left:14px;bottom:14px;z-index:2147483646;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:999px;
+    background:rgba(24,28,37,.78);
+    color:#fff !important;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;font-weight:700;line-height:1.2;letter-spacing:.02em;
+    text-decoration:none !important;
+    border:1px solid rgba(255,255,255,.24);
+    box-shadow:0 6px 20px rgba(0,0,0,.24);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .18s ease,transform .18s ease;
+  }
+  #backHome:hover{background:rgba(46,54,72,.92);transform:translateY(-2px)}
+  #backHome:active{transform:translateY(0) scale(.97)}
+  #backHome:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+  #backHome svg{width:14px;height:14px;flex:none}
+  @media print{#backHome{display:none}}
+</style>
+<a id="backHome" href="index.html" title="返回游戏大厅" aria-label="返回游戏大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><span>返回大厅</span></a>
+</body></html>

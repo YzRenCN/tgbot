@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人机井字棋 · 经典对战</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #1e2b3a 0%, #0f1a26 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            padding: 1rem;
+        }
+
+        .game-container {
+            background: rgba(22, 34, 48, 0.85);
+            backdrop-filter: blur(8px);
+            border-radius: 3.5rem;
+            padding: 2rem 2rem 2.5rem;
+            box-shadow: 0 30px 45px -15px rgba(0, 0, 0, 0.7), inset 0 1px 4px rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            max-width: 550px;
+            width: 100%;
+        }
+
+        .title {
+            text-align: center;
+            margin-bottom: 1.8rem;
+        }
+
+        .title h1 {
+            font-size: 2.3rem;
+            font-weight: 500;
+            letter-spacing: 4px;
+            color: #e9f1fa;
+            text-shadow: 0 2px 10px rgba(0, 180, 255, 0.3);
+            margin: 0;
+            word-break: keep-all;
+        }
+
+        .title h1 span {
+            background: linear-gradient(135deg, #b0e0ff, #6ab0ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 600;
+        }
+
+        .status-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0d141e;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4rem;
+            margin-bottom: 2rem;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .status-text {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #c8d9e8;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-icon {
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+
+        .reset-btn {
+            background: #233141;
+            border: none;
+            color: #b4d9ff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            padding: 0.5rem 1.4rem;
+            border-radius: 3rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 0 #0b1118, 0 2px 8px rgba(0, 0, 0, 0.3);
+            letter-spacing: 0.8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .reset-btn:hover {
+            background: #2e4056;
+            color: #e3f0ff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #0b1118, 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .reset-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #0b1118;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            aspect-ratio: 1 / 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .cell {
+            background: #1a2533;
+            border-radius: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 5.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s ease;
+            box-shadow: 0 12px 0 #0b1118, 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            color: #d4e6ff;
+            aspect-ratio: 1 / 1;
+            line-height: 1;
+            padding-bottom: 0.15em;
+        }
+
+        .cell:hover:not(.disabled) {
+            background: #202d3e;
+            transform: scale(1.02);
+            box-shadow: 0 12px 0 #0b1118, 0 10px 25px rgba(0, 160, 255, 0.15);
+        }
+
+        .cell:active:not(.disabled) {
+            transform: scale(0.98);
+            box-shadow: 0 6px 0 #0b1118, 0 8px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .cell.disabled {
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* X 和 O 的特别样式 */
+        .cell[data-mark="X"] {
+            color: #6ab0ff;
+            text-shadow: 0 0 18px rgba(80, 170, 255, 0.8);
+        }
+
+        .cell[data-mark="O"] {
+            color: #ffa36a;
+            text-shadow: 0 0 18px rgba(255, 150, 80, 0.8);
+        }
+
+        .win-highlight {
+            background: #2a4158 !important;
+            box-shadow: 0 0 0 4px #7fc1ff, 0 12px 0 #0b1118, 0 0 30px #2f7fbf !important;
+            animation: pulse 0.9s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.9; }
+            to { opacity: 1; filter: brightness(1.2); }
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 1.8rem;
+            color: #5e7b98;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            font-weight: 400;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 500px) {
+            .game-container {
+                padding: 1.5rem 1.2rem 1.8rem;
+                border-radius: 2.5rem;
+            }
+            .board {
+                gap: 10px;
+            }
+            .cell {
+                font-size: 4rem;
+                border-radius: 1.5rem;
+            }
+            .status-text {
+                font-size: 1rem;
+            }
+            .reset-btn {
+                padding: 0.45rem 1rem;
+                font-size: 0.85rem;
+            }
+            .title h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="title">
+            <h1>人机<span>·</span>井字棋</h1>
+        </div>
+
+        <div class="status-area">
+            <div class="status-text" id="statusMessage">
+                <span class="status-icon">🤖</span> 你的回合
+            </div>
+            <button class="reset-btn" id="resetBtn">新一局</button>
+        </div>
+
+        <div class="board" id="board">
+            <!-- 动态生成 9 个格子，JS 里初始化，但保留静态占位 -->
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <div class="footer-note">你执 X · 电脑执 O</div>
+    </div>
+
+    <script>
+        (function() {
+            // ----- 游戏状态 -----
+            let board = ['', '', '', '', '', '', '', '', ''];   // 索引0-8
+            let currentPlayer = 'X';       // X 总是玩家，O 是电脑
+            let gameActive = true;
+            let gameResult = null;         // null / 'win' / 'lose' / 'draw'
+
+            // DOM 元素
+            const cells = document.querySelectorAll('.cell');
+            const statusMessage = document.getElementById('statusMessage');
+            const resetBtn = document.getElementById('resetBtn');
+
+            // 胜利组合 (8 条线)
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // 行
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // 列
+                [0, 4, 8], [2, 4, 6]             // 对角线
+            ];
+
+            // 辅助函数：更新状态文字
+            function updateStatus(icon, text) {
+                statusMessage.innerHTML = `<span class="status-icon">${icon}</span> ${text}`;
+            }
+
+            // 检查赢家 (返回 'X' 或 'O' 或 null)
+            function checkWinner(boardState) {
+                for (let pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                        return boardState[a];
+                    }
+                }
+                return null;
+            }
+
+            // 检查是否平局 (没有空位且无赢家)
+            function isDraw(boardState) {
+                return boardState.every(cell => cell !== '');
+            }
+
+            // 高亮获胜组合
+            function highlightWinningPattern(pattern) {
+                if (!pattern) return;
+                pattern.forEach(idx => {
+                    cells[idx].classList.add('win-highlight');
+                });
+            }
+
+            // 移除所有高亮
+            function clearHighlights() {
+                cells.forEach(cell => cell.classList.remove('win-highlight'));
+            }
+
+            // 重置游戏 (保留高亮清理)
+            function resetGame() {
+                board = ['', '', '', '', '', '', '', '', ''];
+                currentPlayer = 'X';
+                gameActive = true;
+                gameResult = null;
+                clearHighlights();
+
+                // 重置所有单元格显示
+                cells.forEach((cell, idx) => {
+                    cell.textContent = '';
+                    cell.removeAttribute('data-mark');
+                    cell.classList.remove('disabled', 'win-highlight');
+                });
+
+                updateStatus('🤖', '你的回合');
+            }
+
+            // 检查并处理游戏结束 (返回 true 表示游戏已结束)
+            function checkAndHandleGameOver() {
+                const winner = checkWinner(board);
+                if (winner === 'X') {
+                    gameActive = false;
+                    gameResult = 'win';
+                    updateStatus('🏆', '你赢了！');
+                    // 高亮获胜组合
+                    for (let pattern of winPatterns) {
+                        const [a, b, c] = pattern;
+                        if (board[a] === 'X' && board[b] === 'X' && board[c] === 'X') {
+                            highlightWinningPattern(pattern);
+                            break;
+                        }
+                    }
+                    // 禁用所有单元格
+                    cells.forEach(cell => cell.classList.add('disabled'));
+                    return true;
+                } else if (winner === 'O') {
+                    gameActive = false;
+                    gameResult = 'lose';
+                    updateStatus('💻', '电脑赢了...');
+                    for (let pattern of winPatterns) {
+                        const [a, b, c] = pattern;
+                        if (board[a] === 'O' && board[b] === 'O' && board[c] === 'O') {
+                            highlightWinningPattern(pattern);
+                            break;
+                        }
+                    }
+                    cells.forEach(cell => cell.classList.add('disabled'));
+                    return true;
+                } else if (isDraw(board)) {
+                    gameActive = false;
+                    gameResult = 'draw';
+                    updateStatus('🤝', '平局！');
+                    cells.forEach(cell => cell.classList.add('disabled'));
+                    return true;
+                }
+                return false;
+            }
+
+            // ----- 电脑 AI (简单但有效的策略) -----
+            // 优先级: 1. 自己(O)能赢 -> 走； 2. 阻止玩家(X)赢 -> 走； 3. 中心； 4. 角落； 5. 随机边
+            function computerMove() {
+                if (!gameActive || currentPlayer !== 'O') return;
+
+                // 1. 检查电脑自己能否赢 (O)
+                for (let pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    const values = [board[a], board[b], board[c]];
+                    // 如果有两个O和一个空位，则下在空位
+                    if (values.filter(v => v === 'O').length === 2 && values.includes('')) {
+                        const emptyIndex = pattern[values.indexOf('')];
+                        makeMove(emptyIndex, 'O');
+                        return;
+                    }
+                }
+
+                // 2. 阻止玩家赢 (X) —— 检查玩家是否有两个X和一个空位
+                for (let pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    const values = [board[a], board[b], board[c]];
+                    if (values.filter(v => v === 'X').length === 2 && values.includes('')) {
+                        const emptyIndex = pattern[values.indexOf('')];
+                        makeMove(emptyIndex, 'O');
+                        return;
+                    }
+                }
+
+                // 3. 占据中心 (索引4)
+                if (board[4] === '') {
+                    makeMove(4, 'O');
+                    return;
+                }
+
+                // 4. 占据一个空角落 (0,2,6,8)
+                const corners = [0, 2, 6, 8];
+                const emptyCorners = corners.filter(idx => board[idx] === '');
+                if (emptyCorners.length > 0) {
+                    const randomCorner = emptyCorners[Math.floor(Math.random() * emptyCorners.length)];
+                    makeMove(randomCorner, 'O');
+                    return;
+                }
+
+                // 5. 占据空边 (1,3,5,7)
+                const edges = [1, 3, 5, 7];
+                const emptyEdges = edges.filter(idx => board[idx] === '');
+                if (emptyEdges.length > 0) {
+                    const randomEdge = emptyEdges[Math.floor(Math.random() * emptyEdges.length)];
+                    makeMove(randomEdge, 'O');
+                    return;
+                }
+
+                // 理论不会走到这里 (棋盘满了)
+            }
+
+            // 执行落子 (index, player) —— 仅内部使用，更新board和UI
+            function makeMove(index, player) {
+                if (!gameActive) return false;
+                if (index < 0 || index > 8) return false;
+                if (board[index] !== '') return false;
+
+                // 更新 board
+                board[index] = player;
+
+                // 更新 UI
+                const cell = cells[index];
+                cell.textContent = player;
+                cell.setAttribute('data-mark', player);
+                cell.classList.add('disabled');
+
+                // 切换玩家 (仅当游戏继续)
+                currentPlayer = (player === 'X' ? 'O' : 'X');
+
+                // 检查游戏是否结束
+                const isOver = checkAndHandleGameOver();
+
+                // 如果没有结束且轮到电脑，则触发电脑走棋 (延迟少许更自然)
+                if (!isOver && gameActive && currentPlayer === 'O') {
+                    // 电脑回合: 更新状态文字
+                    updateStatus('💻', '电脑思考中...');
+                    // 短暂延迟后电脑走棋
+                    setTimeout(() => {
+                        // 再次确认游戏状态（防止重置等干扰）
+                        if (gameActive && currentPlayer === 'O') {
+                            computerMove();
+                            // 如果电脑走后游戏没有结束，并且轮到玩家，更新状态
+                            if (gameActive && currentPlayer === 'X') {
+                                updateStatus('🤖', '你的回合');
+                            }
+                        }
+                    }, 150); // 稍微延迟，让玩家看到变化
+                } else if (!isOver && gameActive && currentPlayer === 'X') {
+                    // 玩家回合
+                    updateStatus('🤖', '你的回合');
+                }
+                return true;
+            }
+
+            // ----- 事件监听 -----
+            function handleCellClick(event) {
+                const cell = event.currentTarget;
+                const index = parseInt(cell.getAttribute('data-index'), 10);
+
+                // 检查：游戏是否活跃，是否玩家回合，格子是否为空
+                if (!gameActive) return;
+                if (currentPlayer !== 'X') return; // 电脑回合不能点击（虽然UI已经禁用，但双重保险）
+                if (board[index] !== '') return;
+
+                // 玩家走棋
+                makeMove(index, 'X');
+            }
+
+            // 重置按钮
+            resetBtn.addEventListener('click', () => {
+                resetGame();
+                // 如果重置后电脑先手？不会，始终玩家X先手。但如果有任何延迟的setTimeout，需避免干扰
+                // 重置后游戏状态是active, currentPlayer = 'X'，所以电脑不会自动走。
+                // 但可能之前有个setTimeout在排队，重置后应该取消。为简单，在setTimeout里做状态检查。
+            });
+
+            // 初始化所有单元格点击监听
+            cells.forEach(cell => {
+                cell.addEventListener('click', handleCellClick);
+            });
+
+            // 初始状态
+            resetGame();
+
+            // 额外优化：重置时消除任何可能残留的setTimeout (用标志)
+            // 但已经通过 gameActive 和 currentPlayer 检查避免了大部分问题。
+            // 改进一下setTimeout中的检查逻辑，已经在其中再次检查了gameActive和currentPlayer。
+
+            // 防止快速连续点击导致多个setTimeout堆叠 (已经通过状态检查过滤)
+        })();
+    </script>
+
+<!-- 游戏大厅返回入口 -->
+<style id="backHomeStyle">
+  #backHome{
+    position:fixed;left:14px;bottom:14px;z-index:2147483646;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:999px;
+    background:rgba(24,28,37,.78);
+    color:#fff !important;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;font-weight:700;line-height:1.2;letter-spacing:.02em;
+    text-decoration:none !important;
+    border:1px solid rgba(255,255,255,.24);
+    box-shadow:0 6px 20px rgba(0,0,0,.24);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .18s ease,transform .18s ease;
+  }
+  #backHome:hover{background:rgba(46,54,72,.92);transform:translateY(-2px)}
+  #backHome:active{transform:translateY(0) scale(.97)}
+  #backHome:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+  #backHome svg{width:14px;height:14px;flex:none}
+  @media print{#backHome{display:none}}
+</style>
+<a id="backHome" href="index.html" title="返回游戏大厅" aria-label="返回游戏大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><span>返回大厅</span></a>
+</body>
+</html>

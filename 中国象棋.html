@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国象棋 · 人机对战</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #2a3b4e 0%, #0f1a26 70%);
+    display: flex; justify-content: center; align-items: center;
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif; padding: 12px;
+}
+.game { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; }
+h1 {
+    font-size: 1.6rem; font-weight: 500; letter-spacing: 6px;
+    color: #dce9f5; margin: 0 0 12px;
+    text-shadow: 0 2px 12px rgba(80,180,255,.35);
+}
+h1 b { color: #ffb25e; font-weight: 600; }
+.status-bar {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    background: #0d141e; padding: 8px 18px; border-radius: 30px; margin-bottom: 12px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.04);
+}
+.status-bar span { font-size: 1.05rem; color: #c8d9e8; font-weight: 500; }
+.status-bar button {
+    background: #233141; border: none; color: #b4d9ff; font-size: .85rem; font-weight: 600;
+    padding: 6px 16px; border-radius: 24px; cursor: pointer; letter-spacing: 1px;
+    box-shadow: 0 3px 0 #0b1118; border: 1px solid rgba(255,255,255,.06);
+    transition: .15s;
+}
+.status-bar button:hover { background: #2e4056; transform: translateY(-1px); box-shadow: 0 4px 0 #0b1118; }
+.status-bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b1118; }
+
+.board-outer { width: 100%; position: relative; }
+.board-inner {
+    position: absolute; top: 0; left: 0;
+    width: 520px; height: 576px;
+    transform-origin: top left;
+}
+.board-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pieces-layer { position: absolute; inset: 0; }
+
+.intersection {
+    position: absolute;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+}
+.intersection .piece {
+    width: 46px; height: 46px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'KaiTi', '楷体', 'STKaiti', serif;
+    font-size: 26px; font-weight: 700;
+    background: radial-gradient(circle at 35% 30%, #fffaf2, #e8d4b0 70%, #d4bc94);
+    border: 2px solid #8b6f4c;
+    box-shadow: 0 3px 5px rgba(0,0,0,.4), inset 0 -2px 3px rgba(0,0,0,.12), inset 0 2px 3px rgba(255,255,255,.6);
+    transition: transform .1s ease, box-shadow .1s ease;
+    pointer-events: none;
+    user-select: none;
+}
+.piece.red { color: #c0392b; }
+.piece.black { color: #1a1a2e; }
+
+.intersection.selected .piece {
+    box-shadow: 0 0 0 3px #ffc107, 0 0 14px #ffb800, 0 3px 5px rgba(0,0,0,.4);
+    transform: scale(1.1);
+}
+.intersection.valid-move::after {
+    content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%;
+    background: rgba(46,160,67,.85); box-shadow: 0 0 8px #2ea043; pointer-events: none;
+}
+.intersection.valid-move.has-piece::after {
+    width: 46px; height: 46px; background: transparent;
+    border: 3px solid rgba(210,50,50,.85); box-shadow: 0 0 10px rgba(210,50,50,.6);
+}
+.intersection.last-move .piece {
+    box-shadow: 0 0 0 2px #ffd54f, 0 0 12px #ffb300, 0 3px 5px rgba(0,0,0,.4);
+}
+.hint {
+    margin: 10px 0 0; font-size: .8rem; color: #5e7b98; letter-spacing: 1px;
+}
+</style>
+</head>
+<body>
+<div class="game">
+    <h1>中国<b>·</b>象棋</h1>
+    <div class="status-bar">
+        <span id="status">🔴 红方走棋</span>
+        <button id="resetBtn">新一局</button>
+    </div>
+    <div class="board-outer" id="boardOuter">
+        <div class="board-inner" id="boardInner">
+            <svg class="board-svg" id="boardSvg" viewBox="0 0 520 576" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="pieces-layer" id="piecesLayer"></div>
+        </div>
+    </div>
+    <p class="hint">你执红方 · 点击棋子选子，再点目标交叉点走棋</p>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ========== 棋盘几何参数 ==========
+    const P = 36;          // 边距
+    const S = 56;          // 交叉点间距
+    const W = 2 * P + 8 * S;   // 520
+    const H = 2 * P + 9 * S;   // 576
+
+    // 棋子定义
+    const CHAR = {
+        R_K:'帅', R_A:'仕', R_E:'相', R_H:'马', R_R:'车', R_C:'炮', R_P:'兵',
+        B_K:'将', B_A:'士', B_E:'象', B_H:'马', B_R:'车', B_C:'炮', B_P:'卒'
+    };
+
+    // ========== 标准初始布局 ==========
+    // 行0=黑底线(上方), 行9=红底线(下方)
+    // 黑: 车马象士将士象马车 | 炮在列1,7行2 | 卒在列0,2,4,6,8行3
+    // 红: 车马相仕帅仕相马车 | 炮在列1,7行7 | 兵在列0,2,4,6,8行6
+    const INIT = [
+        ['B_R','B_H','B_E','B_A','B_K','B_A','B_E','B_H','B_R'], // 0 黑底线
+        [null,null,null,null,null,null,null,null,null],           // 1
+        [null,'B_C',null,null,null,null,null,'B_C',null],         // 2 黑炮
+        ['B_P',null,'B_P',null,'B_P',null,'B_P',null,'B_P'],      // 3 黑卒
+        [null,null,null,null,null,null,null,null,null],           // 4 河界上
+        [null,null,null,null,null,null,null,null,null],           // 5 河界下
+        ['R_P',null,'R_P',null,'R_P',null,'R_P',null,'R_P'],      // 6 红兵
+        [null,'R_C',null,null,null,null,null,'R_C',null],         // 7 红炮
+        [null,null,null,null,null,null,null,null,null],           // 8
+        ['R_R','R_H','R_E','R_A','R_K','R_A','R_E','R_H','R_R']  // 9 红底线
+    ];
+
+    let board, currentPlayer, selected, validMoves, gameActive, lastMove;
+    const $ = id => document.getElementById(id);
+    let cells = [];
+
+    // ========== 工具 ==========
+    const colorOf = p => !p ? null : (p[0] === 'R' ? 'red' : 'black');
+    const charOf = p => !p ? '' : CHAR[p];
+    const at = (r, c) => (r < 0 || r > 9 || c < 0 || c > 8) ? null : board[r][c];
+    const inPalace = (r, c, col) => {
+        if (c < 3 || c > 5) return false;
+        return col === 'red' ? (r >= 7 && r <= 9) : (r >= 0 && r <= 2);
+    };
+    const acrossRiver = (r, col) => col === 'red' ? r <= 4 : r >= 5;
+
+    // ========== 画棋盘 SVG ==========
+    function buildSvg() {
+        const parts = [];
+        const stroke = '#8b6f4c';
+        const sw = 1.2;
+
+        // 横线 10条
+        for (let r = 0; r <= 9; r++) {
+            const y = P + r * S;
+            parts.push(`<line x1="${P}" y1="${y}" x2="${W - P}" y2="${y}" stroke="${stroke}" stroke-width="${sw}"/>`);
+        }
+        // 竖线 9条，河界处断开(列1-7)
+        for (let c = 0; c <= 8; c++) {
+            const x = P + c * S;
+            if (c === 0 || c === 8) {
+                parts.push(`<line x1="${x}" y1="${P}" x2="${x}" y2="${H - P}" stroke="${stroke}" stroke-width="${sw}"/>`);
+            } else {
+                parts.push(`<line x1="${x}" y1="${P}" x2="${x}" y2="${P + 4 * S}" stroke="${stroke}" stroke-width="${sw}"/>`);
+                parts.push(`<line x1="${x}" y1="${P + 5 * S}" x2="${x}" y2="${H - P}" stroke="${stroke}" stroke-width="${sw}"/>`);
+            }
+        }
+        // 九宫斜线
+        // 黑方(行0-2,列3-5)
+        parts.push(`<line x1="${P + 3 * S}" y1="${P}" x2="${P + 5 * S}" y2="${P + 2 * S}" stroke="${stroke}" stroke-width="${sw}"/>`);
+        parts.push(`<line x1="${P + 5 * S}" y1="${P}" x2="${P + 3 * S}" y2="${P + 2 * S}" stroke="${stroke}" stroke-width="${sw}"/>`);
+        // 红方(行7-9,列3-5)
+        parts.push(`<line x1="${P + 3 * S}" y1="${P + 7 * S}" x2="${P + 5 * S}" y2="${P + 9 * S}" stroke="${stroke}" stroke-width="${sw}"/>`);
+        parts.push(`<line x1="${P + 5 * S}" y1="${P + 7 * S}" x2="${P + 3 * S}" y2="${P + 9 * S}" stroke="${stroke}" stroke-width="${sw}"/>`);
+
+        // 炮位/兵位十字标记
+        const marks = [
+            [2, 1], [2, 7],                    // 黑炮
+            [7, 1], [7, 7],                    // 红炮
+            [3, 0], [3, 2], [3, 4], [3, 6], [3, 8], // 黑卒
+            [6, 0], [6, 2], [6, 4], [6, 6], [6, 8]  // 红兵
+        ];
+        for (const [r, c] of marks) {
+            const x = P + c * S, y = P + r * S;
+            const arm = 10, gap = 4, thin = 1;
+            // 左
+            parts.push(`<line x1="${x - arm}" y1="${y}" x2="${x - gap}" y2="${y}" stroke="${stroke}" stroke-width="${thin}"/>`);
+            // 右
+            parts.push(`<line x1="${x + gap}" y1="${y}" x2="${x + arm}" y2="${y}" stroke="${stroke}" stroke-width="${thin}"/>`);
+            // 上
+            parts.push(`<line x1="${x}" y1="${y - arm}" x2="${x}" y2="${y - gap}" stroke="${stroke}" stroke-width="${thin}"/>`);
+            // 下
+            parts.push(`<line x1="${x}" y1="${y + gap}" x2="${x}" y2="${y + arm}" stroke="${stroke}" stroke-width="${thin}"/>`);
+        }
+
+        // 楚河汉界
+        const midY = P + 4.5 * S + 7;
+        parts.push(`<text x="${P + 1.4 * S}" y="${midY}" text-anchor="middle" font-size="22" fill="#7a614a" font-family="KaiTi,楷体,serif" letter-spacing="10">楚 河</text>`);
+        parts.push(`<text x="${P + 6.6 * S}" y="${midY}" text-anchor="middle" font-size="22" fill="#7a614a" font-family="KaiTi,楷体,serif" letter-spacing="10">汉 界</text>`);
+
+        $('boardSvg').innerHTML = parts.join('');
+    }
+
+    // ========== 构建 90 个交叉点 ==========
+    function buildCells() {
+        const layer = $('piecesLayer');
+        layer.innerHTML = '';
+        cells = [];
+        for (let r = 0; r <= 9; r++) {
+            for (let c = 0; c <= 8; c++) {
+                const d = document.createElement('div');
+                d.className = 'intersection';
+                d.dataset.row = r;
+                d.dataset.col = c;
+                d.style.left = (P + c * S - S / 2) + 'px';
+                d.style.top = (P + r * S - S / 2) + 'px';
+                d.style.width = S + 'px';
+                d.style.height = S + 'px';
+                d.addEventListener('click', onCellClick);
+                layer.appendChild(d);
+                cells.push(d);
+            }
+        }
+    }
+
+    // ========== 渲染 ==========
+    function render() {
+        for (const d of cells) {
+            const r = +d.dataset.row, c = +d.dataset.col;
+            const p = board[r][c];
+            d.innerHTML = '';
+            d.className = 'intersection';
+            if (p) {
+                const piece = document.createElement('div');
+                piece.className = 'piece ' + colorOf(p);
+                piece.textContent = charOf(p);
+                d.appendChild(piece);
+                d.classList.add('has-piece');
+            }
+            if (validMoves.some(m => m.row === r && m.col === c)) d.classList.add('valid-move');
+            if (selected && selected.row === r && selected.col === c) d.classList.add('selected');
+            if (lastMove && ((lastMove.from.row === r && lastMove.from.col === c) || (lastMove.to.row === r && lastMove.to.col === c))) {
+                d.classList.add('last-move');
+            }
+        }
+    }
+
+    function setStatus(html) { $('status').innerHTML = html; }
+
+    // ========== 原始走法(未过滤送将) ==========
+    function rawMoves(row, col) {
+        const p = board[row][col];
+        if (!p) return [];
+        const col2 = colorOf(p), type = p[2], out = [];
+        const can = (r, c) => {
+            if (r < 0 || r > 9 || c < 0 || c > 8) return false;
+            const t = board[r][c];
+            return !t || colorOf(t) !== col2;
+        };
+        const add = (r, c) => { if (can(r, c)) out.push({ row: r, col: c }); };
+
+        if (type === 'K') {
+            for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                const nr = row + dr, nc = col + dc;
+                if (inPalace(nr, nc, col2)) add(nr, nc);
+            }
+        } else if (type === 'A') {
+            for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+                const nr = row + dr, nc = col + dc;
+                if (inPalace(nr, nc, col2)) add(nr, nc);
+            }
+        } else if (type === 'E') {
+            for (const [dr, dc] of [[-2,-2],[-2,2],[2,-2],[2,2]]) {
+                const nr = row + dr, nc = col + dc;
+                if (col2 === 'red' && nr < 5) continue;
+                if (col2 === 'black' && nr > 4) continue;
+                if (at(row + dr / 2, col + dc / 2)) continue; // 塞象眼
+                add(nr, nc);
+            }
+        } else if (type === 'H') {
+            for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+                const nr = row + dr, nc = col + dc;
+                const lr = Math.abs(dr) === 2 ? row + dr / 2 : row;
+                const lc = Math.abs(dc) === 2 ? col + dc / 2 : col;
+                if (at(lr, lc)) continue; // 马脚
+                add(nr, nc);
+            }
+        } else if (type === 'R') {
+            for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                let nr = row + dr, nc = col + dc;
+                while (nr >= 0 && nr <= 9 && nc >= 0 && nc <= 8) {
+                    const t = board[nr][nc];
+                    if (!t) out.push({ row: nr, col: nc });
+                    else {
+                        if (colorOf(t) !== col2) out.push({ row: nr, col: nc });
+                        break;
+                    }
+                    nr += dr; nc += dc;
+                }
+            }
+        } else if (type === 'C') {
+            for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                let nr = row + dr, nc = col + dc, screen = false;
+                while (nr >= 0 && nr <= 9 && nc >= 0 && nc <= 8) {
+                    const t = board[nr][nc];
+                    if (!screen) {
+                        if (!t) out.push({ row: nr, col: nc });
+                        else screen = true;
+                    } else {
+                        if (t) {
+                            if (colorOf(t) !== col2) out.push({ row: nr, col: nc });
+                            break;
+                        }
+                    }
+                    nr += dr; nc += dc;
+                }
+            }
+        } else if (type === 'P') {
+            if (col2 === 'red') {
+                if (row - 1 >= 0) add(row - 1, col);
+                if (acrossRiver(row, 'red')) {
+                    if (col - 1 >= 0) add(row, col - 1);
+                    if (col + 1 <= 8) add(row, col + 1);
+                }
+            } else {
+                if (row + 1 <= 9) add(row + 1, col);
+                if (acrossRiver(row, 'black')) {
+                    if (col - 1 >= 0) add(row, col - 1);
+                    if (col + 1 <= 8) add(row, col + 1);
+                }
+            }
+        }
+        return out;
+    }
+
+    // ========== 将帅是否被攻击(含照面) ==========
+    function kingAttacked(col2) {
+        const kp = col2 === 'red' ? 'R_K' : 'B_K';
+        let kr = -1, kc = -1;
+        for (let r = 0; r <= 9; r++) for (let c = 0; c <= 8; c++) {
+            if (board[r][c] === kp) { kr = r; kc = c; }
+        }
+        if (kr < 0) return true;
+
+        // 对方任意棋子能吃到将
+        for (let r = 0; r <= 9; r++) for (let c = 0; c <= 8; c++) {
+            const p = board[r][c];
+            if (p && colorOf(p) !== col2) {
+                if (rawMoves(r, c).some(m => m.row === kr && m.col === kc)) return true;
+            }
+        }
+        // 将帅照面
+        const ekp = col2 === 'red' ? 'B_K' : 'R_K';
+        let er = -1, ec = -1;
+        for (let r = 0; r <= 9; r++) for (let c = 0; c <= 8; c++) {
+            if (board[r][c] === ekp) { er = r; ec = c; }
+        }
+        if (er >= 0 && ec === kc) {
+            const lo = Math.min(kr, er), hi = Math.max(kr, er);
+            let blocked = false;
+            for (let r = lo + 1; r < hi; r++) if (board[r][kc]) { blocked = true; break; }
+            if (!blocked) return true;
+        }
+        return false;
+    }
+
+    // ========== 合法走法(过滤送将) ==========
+    function legalMoves(row, col) {
+        const p = board[row][col];
+        if (!p) return [];
+        const col2 = colorOf(p);
+        return rawMoves(row, col).filter(m => {
+            const cap = board[m.row][m.col];
+            board[m.row][m.col] = p;
+            board[row][col] = null;
+            const bad = kingAttacked(col2);
+            board[row][col] = p;
+            board[m.row][m.col] = cap;
+            return !bad;
+        });
+    }
+
+    function hasLegalMove(col2) {
+        for (let r = 0; r <= 9; r++) for (let c = 0; c <= 8; c++) {
+            const p = board[r][c];
+            if (p && colorOf(p) === col2 && legalMoves(r, c).length) return true;
+        }
+        return false;
+    }
+
+    // ========== 走棋 ==========
+    function doMove(fr, fc, tr, tc) {
+        const p = board[fr][fc];
+        const cap = board[tr][tc];
+        board[tr][tc] = p;
+        board[fr][fc] = null;
+        lastMove = { from: { row: fr, col: fc }, to: { row: tr, col: tc } };
+        selected = null;
+        validMoves = [];
+
+        if (cap === 'R_K' || cap === 'B_K') {
+            gameActive = false;
+            setStatus(cap === 'R_K' ? '💻 黑方胜利！' : '🏆 红方胜利！');
+            render();
+            return;
+        }
+
+        currentPlayer = currentPlayer === 'red' ? 'black' : 'red';
+
+        if (!hasLegalMove(currentPlayer)) {
+            gameActive = false;
+            setStatus(currentPlayer === 'red' ? '💻 黑方胜利！' : '🏆 红方胜利！');
+            render();
+            return;
+        }
+
+        render();
+        if (currentPlayer === 'black') {
+            setStatus('⚫ 黑方思考中...');
+            setTimeout(() => { if (gameActive && currentPlayer === 'black') aiMove(); }, 280);
+        } else {
+            setStatus('🔴 红方走棋');
+        }
+    }
+
+    // ========== AI ==========
+    function aiMove() {
+        if (!gameActive || currentPlayer !== 'black') return;
+        const all = [];
+        const val = { K: 1000, R: 9, C: 5, H: 3, E: 2, A: 2, P: 1 };
+        for (let r = 0; r <= 9; r++) for (let c = 0; c <= 8; c++) {
+            const p = board[r][c];
+            if (p && colorOf(p) === 'black') {
+                for (const m of legalMoves(r, c)) {
+                    const t = board[m.row][m.col];
+                    let score;
+                    if (t) score = (val[t[2]] || 1) * 10;
+                    else score = 10 - (Math.abs(m.row - 4.5) + Math.abs(m.col - 4));
+                    all.push({ fr: r, fc: c, tr: m.row, tc: m.col, score });
+                }
+            }
+        }
+        if (!all.length) {
+            gameActive = false;
+            setStatus('🏆 红方胜利！');
+            render();
+            return;
+        }
+        all.sort((a, b) => b.score - a.score);
+        const best = all[0].score;
+        const pool = all.filter(m => m.score === best);
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        doMove(pick.fr, pick.fc, pick.tr, pick.tc);
+    }
+
+    // ========== 点击 ==========
+    function onCellClick(e) {
+        if (!gameActive || currentPlayer !== 'red') return;
+        const d = e.currentTarget;
+        const r = +d.dataset.row, c = +d.dataset.col;
+        const p = board[r][c];
+
+        // 点击自己棋子：选中/取消
+        if (p && colorOf(p) === 'red') {
+            if (selected && selected.row === r && selected.col === c) {
+                selected = null; validMoves = [];
+            } else {
+                selected = { row: r, col: c };
+                validMoves = legalMoves(r, c);
+            }
+            render();
+            return;
+        }
+        // 点击合法目标：走棋
+        if (selected && validMoves.some(m => m.row === r && m.col === c)) {
+            doMove(selected.row, selected.col, r, c);
+            return;
+        }
+        // 其他：取消选中
+        selected = null; validMoves = [];
+        render();
+    }
+
+    // ========== 重置 ==========
+    function reset() {
+        board = JSON.parse(JSON.stringify(INIT));
+        currentPlayer = 'red';
+        selected = null; validMoves = []; lastMove = null;
+        gameActive = true;
+        setStatus('🔴 红方走棋');
+        render();
+    }
+
+    // ========== 自适应缩放 ==========
+    function fit() {
+        const outer = $('boardOuter');
+        const inner = $('boardInner');
+        const avail = outer.clientWidth;
+        const scale = Math.min(1, avail / W);
+        inner.style.transform = `scale(${scale})`;
+        outer.style.height = (H * scale) + 'px';
+    }
+
+    // ========== 初始化 ==========
+    buildSvg();
+    buildCells();
+    reset();
+    fit();
+    window.addEventListener('resize', fit);
+    $('resetBtn').addEventListener('click', reset);
+})();
+</script>
+
+<!-- 游戏大厅返回入口 -->
+<style id="backHomeStyle">
+  #backHome{
+    position:fixed;left:14px;bottom:14px;z-index:2147483646;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:999px;
+    background:rgba(24,28,37,.78);
+    color:#fff !important;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;font-weight:700;line-height:1.2;letter-spacing:.02em;
+    text-decoration:none !important;
+    border:1px solid rgba(255,255,255,.24);
+    box-shadow:0 6px 20px rgba(0,0,0,.24);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .18s ease,transform .18s ease;
+  }
+  #backHome:hover{background:rgba(46,54,72,.92);transform:translateY(-2px)}
+  #backHome:active{transform:translateY(0) scale(.97)}
+  #backHome:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+  #backHome svg{width:14px;height:14px;flex:none}
+  @media print{#backHome{display:none}}
+</style>
+<a id="backHome" href="index.html" title="返回游戏大厅" aria-label="返回游戏大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><span>返回大厅</span></a>
+</body>
+</html>

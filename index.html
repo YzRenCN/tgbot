@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>游戏大厅 · 我的离线小游戏合集</title>
+<meta name="description" content="17 款离线小游戏的资源整合页，点击卡片即可开始游戏。">
+<meta name="theme-color" content="#faf7f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#faf7f1;
+    --surface:#ffffff;
+    --field:rgba(255,255,255,.9);
+    --glass:rgba(255,255,255,.76);
+    --ink:#23211d;
+    --muted:#7d776c;
+    --line:rgba(35,33,29,.10);
+    --line-strong:rgba(35,33,29,.18);
+    --accent:#ee8a4c;
+    --accent-2:#ef5b5b;
+    --shadow:0 14px 36px rgba(88,72,44,.12);
+    --shadow-soft:0 4px 14px rgba(88,72,44,.06);
+
+    --c-puzzle:#5b5ef0;
+    --soft-puzzle:#eef0ff;
+    --c-board:#0d9488;
+    --soft-board:#e2f7f3;
+    --c-action:#e8552d;
+    --soft-action:#ffede6;
+    --c-casual:#0ea5e9;
+    --soft-casual:#e5f6fe;
+    --c-extra:#a855f7;
+    --soft-extra:#f7ecff;
+  }
+
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141312;
+      --surface:#1e1d1a;
+      --field:rgba(255,255,255,.05);
+      --glass:rgba(24,23,21,.74);
+      --ink:#f4efe6;
+      --muted:#a69f93;
+      --line:rgba(255,255,255,.10);
+      --line-strong:rgba(255,255,255,.20);
+      --accent:#f2a266;
+      --accent-2:#ff7a6b;
+      --shadow:0 18px 44px rgba(0,0,0,.48);
+      --shadow-soft:0 6px 18px rgba(0,0,0,.28);
+
+      --c-puzzle:#a5a7ff;
+      --soft-puzzle:rgba(91,94,240,.18);
+      --c-board:#4fd1c5;
+      --soft-board:rgba(13,148,136,.20);
+      --c-action:#ff9b83;
+      --soft-action:rgba(232,85,45,.20);
+      --c-casual:#6cc6f5;
+      --soft-casual:rgba(14,165,233,.20);
+      --c-extra:#c084fc;
+      --soft-extra:rgba(168,85,247,.20);
+    }
+  }
+
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(900px 520px at 88% -8%, rgba(255,214,179,.55) 0%, transparent 62%),
+      radial-gradient(760px 520px at -8% 16%, rgba(198,208,255,.5) 0%, transparent 58%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  @media (prefers-color-scheme: dark){
+    body{
+      background:
+        radial-gradient(900px 520px at 88% -8%, rgba(120,64,28,.30) 0%, transparent 62%),
+        radial-gradient(760px 520px at -8% 16%, rgba(50,58,120,.30) 0%, transparent 58%),
+        var(--bg);
+    }
+  }
+  ::selection{background:rgba(238,138,76,.3)}
+  a{color:inherit}
+
+  /* ---------------- 首屏 ---------------- */
+  .hero{
+    position:relative;
+    max-width:1120px;
+    margin:0 auto;
+    padding:72px 24px 10px;
+  }
+  .hero-copy{max-width:690px}
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    font-size:11.5px;
+    font-weight:800;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .eyebrow::before{
+    content:"";
+    width:20px;
+    height:2px;
+    border-radius:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  }
+  h1{
+    margin:16px 0 12px;
+    font-size:clamp(38px,6.2vw,60px);
+    line-height:1.04;
+    letter-spacing:-.03em;
+    font-weight:850;
+  }
+  h1 .grad{
+    background:linear-gradient(118deg,var(--accent) 4%,var(--accent-2) 52%,#b45cf0 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .sub{
+    margin:0;
+    max-width:560px;
+    font-size:15.5px;
+    line-height:1.75;
+    color:var(--muted);
+  }
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .pill{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:7px 12px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    box-shadow:var(--shadow-soft);
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--muted);
+  }
+  .pill b{color:var(--ink);font-weight:800}
+  .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:26px}
+  .random{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    border:0;
+    border-radius:999px;
+    padding:13px 24px;
+    font-family:inherit;
+    font-size:14.5px;
+    font-weight:800;
+    color:#fff;
+    cursor:pointer;
+    background:linear-gradient(135deg,#f7a45f,var(--accent-2));
+    box-shadow:0 12px 28px rgba(239,91,91,.30);
+    transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  }
+  .random:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(239,91,91,.38);filter:saturate(1.05)}
+  .random:active{transform:translateY(0) scale(.98)}
+  .random:focus-visible{outline:3px solid rgba(238,138,76,.45);outline-offset:3px}
+  .actions-note{font-size:12.5px;color:var(--muted);line-height:1.5}
+
+  .hero-art{
+    display:none;
+    position:absolute;
+    right:24px;
+    top:50%;
+    width:272px;
+    height:232px;
+    transform:translateY(-46%);
+    pointer-events:none;
+  }
+  @media (min-width:960px){.hero-art{display:block}}
+  .tile{
+    position:absolute;
+    display:grid;
+    place-items:center;
+    width:98px;
+    height:98px;
+    border-radius:28px;
+    font-size:46px;
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:0 20px 40px rgba(88,72,44,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    .tile{border-color:rgba(255,255,255,.10);box-shadow:0 20px 44px rgba(0,0,0,.4)}
+  }
+  .tile.t1{left:2px;top:20px;background:var(--soft-action);transform:rotate(-9deg)}
+  .tile.t2{right:6px;top:0;background:var(--soft-puzzle);transform:rotate(7deg)}
+  .tile.t3{left:28px;bottom:4px;background:var(--soft-casual);transform:rotate(5deg)}
+  .tile.t4{right:0;bottom:18px;background:var(--soft-board);transform:rotate(-6deg)}
+
+  /* ---------------- 工具栏 ---------------- */
+  main{
+    max-width:1120px;
+    margin:0 auto;
+    padding:26px 24px 40px;
+  }
+  .toolbar{
+    position:sticky;
+    top:12px;
+    z-index:20;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+    padding:12px;
+    margin-bottom:22px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:var(--glass);
+    box-shadow:var(--shadow-soft);
+    backdrop-filter:blur(14px) saturate(1.4);
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);
+  }
+  .search{
+    flex:1 1 280px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    height:44px;
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--field);
+    transition:border-color .18s ease, box-shadow .18s ease;
+  }
+  .search:focus-within{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(238,138,76,.16);
+  }
+  .search svg{width:16px;height:16px;flex:none;color:var(--muted)}
+  .search input{
+    flex:1;
+    min-width:0;
+    border:0;
+    outline:0;
+    background:transparent;
+    color:var(--ink);
+    font-family:inherit;
+    font-size:14px;
+  }
+  .search input::placeholder{color:var(--muted)}
+  .search kbd{
+    flex:none;
+    padding:2px 7px;
+    border:1px solid var(--line-strong);
+    border-radius:6px;
+    background:var(--surface);
+    color:var(--muted);
+    font-family:inherit;
+    font-size:11.5px;
+    font-weight:700;
+    line-height:1.5;
+  }
+  .chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:8px 13px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:var(--surface);
+    color:var(--muted);
+    font-family:inherit;
+    font-size:12.8px;
+    font-weight:700;
+    cursor:pointer;
+    transition:background .16s ease, color .16s ease, border-color .16s ease, transform .12s ease;
+  }
+  .chip:hover{border-color:var(--line-strong);color:var(--ink)}
+  .chip:active{transform:scale(.97)}
+  .chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .chip .n{font-size:11px;font-weight:800;opacity:.55}
+  .chip[aria-pressed="true"]{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:var(--bg);
+  }
+  .chip[aria-pressed="true"] .n{opacity:.7}
+
+  .resultbar{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin:0 4px 14px;
+    color:var(--muted);
+    font-size:12.8px;
+  }
+  #resultCount{font-size:14px;font-weight:800;color:var(--ink)}
+  .resulthint{opacity:.85}
+
+  /* ---------------- 卡片 ---------------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(252px,1fr));
+    gap:14px;
+  }
+  .card{
+    --c:var(--c-puzzle);
+    --soft:var(--soft-puzzle);
+    position:relative;
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    min-height:116px;
+    padding:18px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:var(--surface);
+    box-shadow:var(--shadow-soft);
+    text-decoration:none;
+    overflow:hidden;
+    transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .cat-puzzle{--c:var(--c-puzzle);--soft:var(--soft-puzzle)}
+  .cat-board{--c:var(--c-board);--soft:var(--soft-board)}
+  .cat-action{--c:var(--c-action);--soft:var(--soft-action)}
+  .cat-casual{--c:var(--c-casual);--soft:var(--soft-casual)}
+  .cat-extra{--c:var(--c-extra);--soft:var(--soft-extra)}
+  .card::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(135deg,var(--soft),transparent 58%);
+    opacity:0;
+    transition:opacity .22s ease;
+    pointer-events:none;
+  }
+  .card::after{
+    content:"";
+    position:absolute;
+    left:0;
+    top:18px;
+    bottom:18px;
+    width:3px;
+    border-radius:0 3px 3px 0;
+    background:var(--c);
+    opacity:.85;
+    pointer-events:none;
+  }
+  .card:hover{
+    transform:translateY(-4px);
+    border-color:var(--c);
+    box-shadow:var(--shadow);
+  }
+  .card:hover::before{opacity:1}
+  .card:focus-visible{
+    outline:3px solid color-mix(in srgb, var(--c) 45%, transparent);
+    outline-offset:3px;
+  }
+  .card.is-hidden{display:none}
+  .card > *{position:relative;z-index:1}
+  .icon{
+    display:grid;
+    place-items:center;
+    width:50px;
+    height:50px;
+    flex:none;
+    border-radius:15px;
+    background:var(--soft);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);
+    font-size:25px;
+    line-height:1;
+  }
+  @media (prefers-color-scheme: dark){
+    .icon{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+  }
+  .card-body{flex:1;min-width:0}
+  .card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .name{
+    margin:0;
+    font-size:16px;
+    font-weight:800;
+    letter-spacing:-.01em;
+    line-height:1.35;
+  }
+  .tag{
+    flex:none;
+    padding:2.5px 8px;
+    border-radius:999px;
+    background:var(--soft);
+    color:var(--c);
+    font-size:10.5px;
+    font-weight:800;
+    letter-spacing:.03em;
+  }
+  .desc{
+    margin:6px 0 0;
+    color:var(--muted);
+    font-size:12.8px;
+    line-height:1.62;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .go{
+    align-self:center;
+    margin-left:auto;
+    color:var(--c);
+    font-size:18px;
+    font-weight:700;
+    opacity:.45;
+    transition:transform .18s ease, opacity .18s ease;
+  }
+  .card:hover .go{transform:translateX(3px);opacity:1}
+
+  /* 让卡片按两列信息排布时更紧凑 */
+  @media (max-width:520px){
+    .card{min-height:104px;padding:15px;gap:12px}
+    .icon{width:44px;height:44px;border-radius:13px;font-size:22px}
+    .name{font-size:15px}
+  }
+
+  /* ---------------- 空状态 ---------------- */
+  .empty{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:64px 20px;
+    border:1px dashed var(--line-strong);
+    border-radius:20px;
+    color:var(--muted);
+    text-align:center;
+  }
+  .empty-emoji{font-size:44px;line-height:1}
+  .empty p{margin:0;font-size:14.5px}
+  .empty .chip{margin-top:6px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+  /* ---------------- 页脚 ---------------- */
+  footer{
+    max-width:1120px;
+    margin:26px auto 0;
+    padding:22px 24px 40px;
+    border-top:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    color:var(--muted);
+    font-size:12.5px;
+    line-height:1.7;
+  }
+  footer b{color:var(--ink);font-weight:800}
+  .foot-mark{display:inline-flex;align-items:center;gap:7px}
+
+  @media (max-width:640px){
+    .hero{padding:46px 18px 6px}
+    .hero-art{display:none}
+    main{padding:20px 18px 32px}
+    .toolbar{top:8px;padding:10px;border-radius:16px}
+    .resultbar{margin-left:2px;margin-right:2px}
+    footer{padding:20px 18px 34px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">Offline Game Library</span>
+    <h1>我的<span class="grad">游戏大厅</span></h1>
+    <p class="sub">把喜欢的小游戏收进同一个地方。点开卡片立刻开玩，玩完点游戏里的「返回大厅」就能回到这里。</p>
+    <div class="pills">
+      <span class="pill">🧩 <b>17</b> 款游戏</span>
+      <span class="pill">📴 完全离线</span>
+      <span class="pill">⚡ 即开即玩</span>
+    </div>
+    <div class="actions">
+      <button class="random" id="randomBtn" type="button"><span aria-hidden="true">🎲</span>随机开一局</button>
+      <span class="actions-note">不知道玩什么？<br>让骰子替你决定。</span>
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <span class="tile t1">🕹️</span>
+    <span class="tile t2">👾</span>
+    <span class="tile t3">🎮</span>
+    <span class="tile t4">🎲</span>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <label class="search" for="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>
+      <input id="search" type="search" placeholder="搜索游戏，例如：扫雷、纸牌、射击…" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </label>
+    <div class="chips" role="group" aria-label="按分类筛选">
+      <button class="chip" type="button" data-cat="all" aria-pressed="true">全部<span class="n">17</span></button>
+      <button class="chip" type="button" data-cat="puzzle" aria-pressed="false">益智<span class="n">3</span></button>
+      <button class="chip" type="button" data-cat="board" aria-pressed="false">棋牌<span class="n">8</span></button>
+      <button class="chip" type="button" data-cat="action" aria-pressed="false">动作<span class="n">4</span></button>
+      <button class="chip" type="button" data-cat="casual" aria-pressed="false">休闲<span class="n">1</span></button>
+      <button class="chip" type="button" data-cat="extra" aria-pressed="false">彩蛋<span class="n">1</span></button>
+    </div>
+  </div>
+
+  <div class="resultbar">
+    <span id="resultCount" aria-live="polite">共 17 款游戏</span>
+    <span class="resulthint">点击卡片即可开始 · 无需联网</span>
+  </div>
+
+  <section class="grid" id="grid" aria-label="游戏列表">
+
+    <a class="card cat-action" href="灭星行动.html" data-cat="action" data-key="earth assault 灭星 行星 毁灭 射击 科幻 武器">
+      <span class="icon" aria-hidden="true">☄️</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">灭星行动</span><span class="tag">动作</span></span>
+        <span class="desc">五种行星武器，科幻感十足的破坏模拟。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-action" href="太空射击.html" data-cat="action" data-key="space shooter 飞机 飞船 弹幕 射击">
+      <span class="icon" aria-hidden="true">🚀</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">太空射击</span><span class="tag">动作</span></span>
+        <span class="desc">驾驶飞船迎击敌机，冲击最高分。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-action" href="跑酷小恐龙.html" data-cat="action" data-key="dino run 恐龙 跑酷 跳跃 躲避">
+      <span class="icon" aria-hidden="true">🦖</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">跑酷小恐龙</span><span class="tag">动作</span></span>
+        <span class="desc">跳跃、下蹲、躲开障碍，看你能跑多远。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-action" href="打地鼠.html" data-cat="action" data-key="whack a mole 地鼠 连击 反应 手速">
+      <span class="icon" aria-hidden="true">🔨</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">打地鼠</span><span class="tag">动作</span></span>
+        <span class="desc">60 秒快速出击，连击越高分数越高。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-puzzle" href="2048游戏.html" data-cat="puzzle" data-key="2048 number merge 数字 合并 方块 益智">
+      <span class="icon" aria-hidden="true">🔢</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">2048</span><span class="tag">益智</span></span>
+        <span class="desc">滑动合并相同数字，向 2048 冲刺。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-puzzle" href="俄罗斯方块.html" data-cat="puzzle" data-key="tetris 俄罗斯 方块 消行 街机">
+      <span class="icon" aria-hidden="true">🧱</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">俄罗斯方块</span><span class="tag">益智</span></span>
+        <span class="desc">旋转、堆叠、消行，经典永远不会过时。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-puzzle" href="扫雷.html" data-cat="puzzle" data-key="minesweeper 扫雷 推理 逻辑 标记">
+      <span class="icon" aria-hidden="true">💣</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">扫雷</span><span class="tag">益智</span></span>
+        <span class="desc">推理数字、标记地雷，考验耐心。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-board" href="五子棋.html" data-cat="board" data-key="gomoku 五子 连珠 棋 双人">
+      <span class="icon" aria-hidden="true">⚫</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">五子棋</span><span class="tag">棋牌</span></span>
+        <span class="desc">双人轮流落子，先连成五子者获胜。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-board" href="五子棋人机对战.html" data-cat="board" data-key="gomoku ai 五子 人机 电脑 对战">
+      <span class="icon" aria-hidden="true">🤖</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">五子棋人机对战</span><span class="tag">棋牌</span></span>
+        <span class="desc">与电脑对弈五子棋，试试能不能赢它。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-board" href="中国象棋.html" data-cat="board" data-key="chinese chess xiangqi 象棋 人机 将军 楚河汉界">
+      <span class="icon" aria-hidden="true">🀄</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">中国象棋</span><span class="tag">棋牌</span></span>
+        <span class="desc">楚河汉界人机对弈，步步为营将军取胜。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-board" href="人机围棋.html" data-cat="board" data-key="go weiqi 围棋 人机 围地">
+      <span class="icon" aria-hidden="true">⚪</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">人机围棋</span><span class="tag">棋牌</span></span>
+        <span class="desc">与 AI 手谈一局，在围地中见高下。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-board" href="井字棋.html" data-cat="board" data-key="tic tac toe 井字 三子 连线 双人">
+      <span class="icon" aria-hidden="true">⭕</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">井字棋</span><span class="tag">棋牌</span></span>
+        <span class="desc">三乘三棋盘，三子连线即可获胜。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-board" href="人机井字棋.html" data-cat="board" data-key="tic tac toe ai 井字 人机 电脑">
+      <span class="icon" aria-hidden="true">✖️</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">人机井字棋</span><span class="tag">棋牌</span></span>
+        <span class="desc">和电脑比一比，谁能先连成三子。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-board" href="红心大战.html" data-cat="board" data-key="hearts 红心 纸牌 卡牌 四人 黑桃皇后">
+      <span class="icon" aria-hidden="true">♥️</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">红心大战</span><span class="tag">棋牌</span></span>
+        <span class="desc">避开红心与黑桃皇后，经典纸牌。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-board" href="蜘蛛纸牌.html" data-cat="board" data-key="spider solitaire 蜘蛛 纸牌 接龙 同花顺">
+      <span class="icon" aria-hidden="true">🃏</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">蜘蛛纸牌</span><span class="tag">棋牌</span></span>
+        <span class="desc">三档难度，完成八组同花顺。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-casual" href="云朵泡泡屋_解压小游戏.html" data-cat="casual" data-key="bubble 云朵 泡泡 解压 放松 治愈">
+      <span class="icon" aria-hidden="true">☁️</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">云朵泡泡屋</span><span class="tag">休闲</span></span>
+        <span class="desc">戳破烦恼泡泡，60 秒收集一点好心情。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <a class="card cat-extra" href="欢迎光临_离线版.html" data-cat="extra" data-key="welcome 欢迎 彩蛋 惊喜 互动">
+      <span class="icon" aria-hidden="true">🎁</span>
+      <span class="card-body">
+        <span class="card-top"><span class="name">欢迎光临</span><span class="tag">彩蛋</span></span>
+        <span class="desc">一个需要你亲自点开的小小互动彩蛋。</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+  </section>
+
+  <div class="empty" id="empty" hidden>
+    <div class="empty-emoji" aria-hidden="true">🕹️</div>
+    <p>没有找到匹配的游戏，换个关键词试试？</p>
+    <button class="chip" id="clearFilters" type="button">清除筛选</button>
+  </div>
+</main>
+
+<footer>
+  <span class="foot-mark">🎮 <b>游戏大厅</b> · 单文件离线合集</span>
+  <span>请保持所有游戏文件与本页在同一目录 · 游戏内左下角可返回大厅</span>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const grid = document.getElementById('grid');
+  const cards = Array.from(grid.querySelectorAll('.card'));
+  const chips = Array.from(document.querySelectorAll('.chips .chip'));
+  const search = document.getElementById('search');
+  const resultCount = document.getElementById('resultCount');
+  const empty = document.getElementById('empty');
+  const clearFilters = document.getElementById('clearFilters');
+  const randomBtn = document.getElementById('randomBtn');
+
+  let activeCat = 'all';
+
+  const normalize = (value) => value.toLowerCase().replace(/[\s·•\-_/|]+/g, '');
+
+  function refresh() {
+    const query = normalize(search.value.trim());
+    let shown = 0;
+
+    for (const card of cards) {
+      const haystack = normalize((card.dataset.key || '') + ' ' + card.textContent);
+      const matchCat = activeCat === 'all' || card.dataset.cat === activeCat;
+      const matchQuery = !query || haystack.includes(query);
+      const visible = matchCat && matchQuery;
+      card.classList.toggle('is-hidden', !visible);
+      if (visible) shown += 1;
+    }
+
+    const filtered = query !== '' || activeCat !== 'all';
+    resultCount.textContent = filtered ? `找到 ${shown} 款游戏` : `共 ${cards.length} 款游戏`;
+    empty.hidden = shown !== 0;
+    grid.hidden = shown === 0;
+  }
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      activeCat = chip.dataset.cat;
+      chips.forEach((item) => item.setAttribute('aria-pressed', String(item === chip)));
+      refresh();
+    });
+  });
+
+  search.addEventListener('input', refresh);
+
+  clearFilters.addEventListener('click', () => {
+    search.value = '';
+    activeCat = 'all';
+    chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.cat === 'all')));
+    refresh();
+    search.focus();
+  });
+
+  randomBtn.addEventListener('click', () => {
+    const visible = cards.filter((card) => !card.classList.contains('is-hidden'));
+    const pool = visible.length ? visible : cards;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    window.location.href = pick.getAttribute('href');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tag);
+
+    if (event.key === '/' && !typing) {
+      event.preventDefault();
+      search.focus();
+      return;
+    }
+    if (event.key === 'Escape' && document.activeElement === search) {
+      if (search.value) {
+        search.value = '';
+        refresh();
+      } else {
+        search.blur();
+      }
+    }
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五子棋 · 人机对战</title>
+<style>
+:root{--wood:#d8a45e;--ink:#302317;--accent:#146b52}*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,#f5ead8,#e8d3b4);color:#2d241a;min-height:100vh}
+header{padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff8;border-bottom:1px solid #a7835140}
+h1{margin:0;font-size:clamp(22px,3vw,30px)}header p{margin:3px 0 0;color:#79674f;font-size:13px}
+button,select{font:inherit;border:1px solid #bba17c;border-radius:10px;padding:10px 14px;background:#fff9;color:#342718;cursor:pointer}button:hover{background:#fff}button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1080px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px}
+.board-wrap{background:#b9823f;padding:clamp(10px,2vw,20px);border-radius:18px;box-shadow:0 15px 35px #75502730;align-self:start}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;border-radius:5px;cursor:pointer}
+aside{display:flex;flex-direction:column;gap:14px}.panel{background:#fff9;border:1px solid #ffffffaa;border-radius:15px;padding:16px;box-shadow:0 5px 18px #7b5b3010}
+.panel h2{font-size:16px;margin:0 0 12px}.status{font-size:16px;font-weight:700;min-height:26px}.muted{font-size:13px;color:#79674f;line-height:1.65}.controls{display:grid;gap:9px}.controls button{width:100%}.primary{background:#146b52;color:white;border-color:#146b52}.primary:hover{background:#0f5843}.score{display:grid;grid-template-columns:1fr 1fr;gap:8px}.score div{background:#f4ead9;border-radius:10px;padding:10px}.score strong{display:block;font-size:21px}.score span{font-size:12px;color:#806d54}.legend{display:flex;gap:14px;align-items:center;font-size:13px}.stone{display:inline-block;width:15px;height:15px;border-radius:50%;vertical-align:middle;margin-right:5px}.black{background:#242424}.white{background:#fff;border:1px solid #bbb}
+@media(max-width:780px){main{grid-template-columns:1fr;padding:12px}.board-wrap{max-width:650px;margin:auto;width:100%}aside{display:grid;grid-template-columns:1fr 1fr}.panel:last-child{grid-column:1/-1}}
+@media(max-width:480px){aside{grid-template-columns:1fr}.panel:last-child{grid-column:auto}header{padding:14px}}
+</style></head>
+<body>
+<header><div><h1>五子棋 · Gomoku</h1><p>经典 15×15 棋盘 · 与电脑 AI 对弈</p></div><div><button id="restart" class="primary">新游戏</button> <button id="undo">悔棋</button></div></header>
+<main>
+<div class="board-wrap"><canvas id="board" width="750" height="750" aria-label="五子棋棋盘"></canvas></div>
+<aside>
+<section class="panel"><h2>对局状态</h2><div class="status" id="status">轮到你执黑先行</div><p class="muted" id="substatus">点击棋盘交叉点落子。先连成五子的一方获胜。</p><div class="legend"><span><i class="stone black"></i>你（黑棋）</span><span><i class="stone white"></i>电脑（白棋）</span></div></section>
+<section class="panel"><h2>对局信息</h2><div class="score"><div><strong id="moves">0</strong><span>落子数</span></div><div><strong id="wins">0 : 0</strong><span>你 : 电脑</span></div></div></section>
+<section class="panel"><h2>游戏设置</h2><div class="controls"><label for="difficulty">电脑难度</label><select id="difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">较强</option></select><button id="hint">提示最佳落点</button><button id="newgame">重新开始</button></div><p class="muted">提示会用金色标记一个推荐落点。悔棋会撤回你和电脑各一步。</p></section>
+<section class="panel"><h2>规则</h2><p class="muted">黑棋先手，双方轮流在交叉点落子。横向、纵向或斜向率先连成五颗棋子获胜。棋盘填满仍无人获胜则为平局。</p></section>
+</aside>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('board'),ctx=canvas.getContext('2d'),N=15,pad=32,step=(750-pad*2)/(N-1);
+let board,history,turn,ended,hintPos=null,thinking=false,youWins=0,aiWins=0;
+const $=id=>document.getElementById(id);
+function reset(){board=Array.from({length:N},()=>Array(N).fill(0));history=[];turn=1;ended=false;thinking=false;hintPos=null;updateStatus('轮到你执黑先行','点击棋盘交叉点落子。');draw()}
+function draw(){
+ ctx.clearRect(0,0,750,750);ctx.fillStyle='#d8ad6c';ctx.fillRect(0,0,750,750);
+ ctx.strokeStyle='#65451f';ctx.lineWidth=1;
+ for(let i=0;i<N;i++){let p=pad+i*step;ctx.beginPath();ctx.moveTo(pad,p);ctx.lineTo(750-pad,p);ctx.stroke();ctx.beginPath();ctx.moveTo(p,pad);ctx.lineTo(p,750-pad);ctx.stroke()}
+ [3,7,11].forEach(r=>[3,7,11].forEach(c=>{ctx.beginPath();ctx.arc(pad+c*step,pad+r*step,4,0,Math.PI*2);ctx.fillStyle='#65451f';ctx.fill()}));
+ if(hintPos&&!ended){ctx.beginPath();ctx.arc(pad+hintPos.c*step,pad+hintPos.r*step,step*.34,0,Math.PI*2);ctx.strokeStyle='#c28a17';ctx.lineWidth=4;ctx.stroke()}
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(board[r][c])stone(r,c,board[r][c]);
+ if(history.length){let m=history[history.length-1];ctx.beginPath();ctx.arc(pad+m.c*step,pad+m.r*step,3.5,0,Math.PI*2);ctx.fillStyle=m.p===1?'#fff':'#111';ctx.fill()}
+}
+function stone(r,c,p){let x=pad+c*step,y=pad+r*step,rad=step*.43;let g=ctx.createRadialGradient(x-rad*.3,y-rad*.35,rad*.08,x,y,rad);if(p===1){g.addColorStop(0,'#666');g.addColorStop(1,'#080808')}else{g.addColorStop(0,'#fff');g.addColorStop(1,'#c9c9c9')}ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=p===1?'#111':'#aaa';ctx.lineWidth=1;ctx.stroke()}
+function updateStatus(a,b){$('status').textContent=a;$('substatus').textContent=b;$('moves').textContent=history.length;$('wins').textContent=youWins+' : '+aiWins}
+function at(r,c){return r>=0&&r<N&&c>=0&&c<N?board[r][c]:-1}
+function winAt(r,c,p){for(let [dr,dc] of [[1,0],[0,1],[1,1],[1,-1]]){let n=1;for(let s of [-1,1]){let rr=r+s*dr,cc=c+s*dc;while(at(rr,cc)===p){n++;rr+=s*dr;cc+=s*dc}}if(n>=5)return true}return false}
+function place(r,c,p){board[r][c]=p;history.push({r,c,p});hintPos=null;draw();if(winAt(r,c,p)){ended=true;if(p===1){youWins++;updateStatus('你赢了！','恭喜，黑棋率先连成五子。')}else{aiWins++;updateStatus('电脑获胜','白棋连成五子，再来一局吧。')}draw();return true}if(history.length===N*N){ended=true;updateStatus('平局','棋盘已满。');return true}return false}
+function candidates(){let out=[],seen=new Set();for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(board[r][c])for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){let rr=r+dr,cc=c+dc,k=rr+','+cc;if(rr>=0&&rr<N&&cc>=0&&cc<N&&!board[rr][cc]&&!seen.has(k)){seen.add(k);out.push([rr,cc])}}if(!out.length)out=[[7,7]];return out}
+function lineScore(r,c,p,dr,dc){let count=1,open=0;for(let s of [-1,1]){let rr=r+s*dr,cc=c+s*dc;while(at(rr,cc)===p){count++;rr+=s*dr;cc+=s*dc}if(at(rr,cc)===0)open++}if(count>=5)return 10000000;if(count===4&&open===2)return 1000000;if(count===4&&open===1)return 100000;if(count===3&&open===2)return 12000;if(count===3&&open===1)return 1200;if(count===2&&open===2)return 300;if(count===2&&open===1)return 50;return open*3}
+function score(r,c,p){board[r][c]=p;let s=0;for(let [dr,dc] of [[1,0],[0,1],[1,1],[1,-1]])s+=lineScore(r,c,p,dr,dc);board[r][c]=0;return s}
+function aiMove(){
+ if(ended||turn!==2)return;thinking=true;updateStatus('电脑思考中…','正在评估棋盘上的进攻与防守位置。');
+ setTimeout(()=>{
+ let diff=$('difficulty').value,cs=candidates(),best=null,bestVal=-Infinity;
+ // Prioritize immediate win, then prevent player win; weighted attack/defense.
+ for(let [r,c] of cs){let attack=score(r,c,2),defense=score(r,c,1);let val=attack*1.05+defense*(diff==='easy'?.82:diff==='hard'?1.22:1.05)+Math.random()*(diff==='easy'?100:20);
+ board[r][c]=2;let wins=winAt(r,c,2);board[r][c]=0;if(wins)val+=1e9;
+ board[r][c]=1;let blocks=winAt(r,c,1);board[r][c]=0;if(blocks)val+=8e8;
+ if(val>bestVal){bestVal=val;best=[r,c]}}
+ thinking=false;if(!best)return;let [r,c]=best;place(r,c,2);if(!ended){turn=1;updateStatus('轮到你执黑','选择一个空交叉点落子。')}draw();
+ },$('difficulty').value==='hard'?280:120)
+}
+function onBoard(e){if(ended||turn!==1||thinking)return;let rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*750/rect.width,y=(e.clientY-rect.top)*750/rect.height;let c=Math.round((x-pad)/step),r=Math.round((y-pad)/step);if(r<0||r>=N||c<0||c>=N||board[r][c])return;hintPos=null;if(place(r,c,1))return;turn=2;aiMove()}
+canvas.addEventListener('click',onBoard);
+$('restart').onclick=$('newgame').onclick=reset;
+$('undo').onclick=()=>{if(thinking||ended||!history.length)return;let count=history[history.length-1].p===2?2:1;while(count--&&history.length){let m=history.pop();board[m.r][m.c]=0}turn=1;hintPos=null;updateStatus('轮到你执黑','已撤回最近一步对弈。');draw()};
+$('hint').onclick=()=>{if(ended||turn!==1||thinking)return;let cs=candidates(),best=null,val=-Infinity;for(let [r,c] of cs){let v=score(r,c,1)*1.05+score(r,c,2);if(v>val){val=v;best={r,c}}}hintPos=best;draw();if(best)updateStatus('已标记推荐落点','金色圆圈为一个可考虑的落点。')};
+reset();
+})();
+</script>
+<!-- 游戏大厅返回入口 -->
+<style id="backHomeStyle">
+  #backHome{
+    position:fixed;left:14px;bottom:14px;z-index:2147483646;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:999px;
+    background:rgba(24,28,37,.78);
+    color:#fff !important;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;font-weight:700;line-height:1.2;letter-spacing:.02em;
+    text-decoration:none !important;
+    border:1px solid rgba(255,255,255,.24);
+    box-shadow:0 6px 20px rgba(0,0,0,.24);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .18s ease,transform .18s ease;
+  }
+  #backHome:hover{background:rgba(46,54,72,.92);transform:translateY(-2px)}
+  #backHome:active{transform:translateY(0) scale(.97)}
+  #backHome:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+  #backHome svg{width:14px;height:14px;flex:none}
+  @media print{#backHome{display:none}}
+</style>
+<a id="backHome" href="index.html" title="返回游戏大厅" aria-label="返回游戏大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><span>返回大厅</span></a>
+</body></html>

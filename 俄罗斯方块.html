@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>俄罗斯方块</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: linear-gradient(160deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: #eee;
+    padding: 16px;
+  }
+  h1 {
+    font-size: 26px;
+    letter-spacing: 6px;
+    margin-bottom: 14px;
+    background: linear-gradient(90deg, #00d9ff, #a855f7, #ff5c8a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .game-wrap { display: flex; gap: 16px; align-items: flex-start; }
+  canvas {
+    background: #0d1117;
+    border: 2px solid #30363d;
+    border-radius: 8px;
+    box-shadow: 0 0 30px rgba(0, 217, 255, 0.15);
+    display: block;
+  }
+  .side { display: flex; flex-direction: column; gap: 12px; width: 150px; }
+  .panel {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .panel .label { font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+  .panel .value { font-size: 22px; font-weight: bold; color: #00d9ff; font-variant-numeric: tabular-nums; }
+  .keys { font-size: 12px; line-height: 1.9; color: #adbac7; }
+  .keys kbd {
+    background: #21262d;
+    border: 1px solid #484f58;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-family: inherit;
+  }
+  button {
+    width: 100%;
+    padding: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: linear-gradient(90deg, #00d9ff, #a855f7);
+    color: #fff;
+    letter-spacing: 2px;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  button:hover { opacity: 0.9; transform: translateY(-1px); }
+  button:active { transform: translateY(1px); }
+  @media (max-width: 640px) {
+    .game-wrap { flex-direction: column; align-items: center; }
+    .side { width: 260px; flex-direction: row; flex-wrap: wrap; }
+    .panel { flex: 1; min-width: 100px; }
+  }
+</style>
+</head>
+<body>
+<h1>俄罗斯方块</h1>
+<div class="game-wrap">
+  <canvas id="board" width="300" height="600"></canvas>
+  <div class="side">
+    <div class="panel">
+      <div class="label">下一个</div>
+      <canvas id="next" width="120" height="80" style="border:none;box-shadow:none;background:transparent"></canvas>
+    </div>
+    <div class="panel"><div class="label">得分</div><div class="value" id="score">0</div></div>
+    <div class="panel"><div class="label">等级</div><div class="value" id="level">1</div></div>
+    <div class="panel"><div class="label">消行</div><div class="value" id="lines">0</div></div>
+    <button id="btn">开始游戏</button>
+    <div class="panel keys">
+      <div><kbd>←</kbd> <kbd>→</kbd> 移动</div>
+      <div><kbd>↑</kbd> 旋转</div>
+      <div><kbd>↓</kbd> 加速下落</div>
+      <div><kbd>空格</kbd> 直接落下</div>
+      <div><kbd>P</kbd> 暂停 / 继续</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const COLS = 10, ROWS = 20, SIZE = 30;
+  const boardCv = document.getElementById('board');
+  const boardCtx = boardCv.getContext('2d');
+  const nextCv = document.getElementById('next');
+  const nextCtx = nextCv.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const levelEl = document.getElementById('level');
+  const linesEl = document.getElementById('lines');
+  const btn = document.getElementById('btn');
+
+  const SHAPES = {
+    I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    O: [[1,1],[1,1]],
+    T: [[0,1,0],[1,1,1],[0,0,0]],
+    S: [[0,1,1],[1,1,0],[0,0,0]],
+    Z: [[1,1,0],[0,1,1],[0,0,0]],
+    J: [[1,0,0],[1,1,1],[0,0,0]],
+    L: [[0,0,1],[1,1,1],[0,0,0]]
+  };
+  const COLORS = {
+    I: '#00d9ff', O: '#ffd93d', T: '#a855f7',
+    S: '#4ade80', Z: '#ff5c8a', J: '#3b82f6', L: '#fb923c'
+  };
+  const KINDS = Object.keys(SHAPES);
+  const LINE_SCORES = [0, 100, 300, 500, 800];
+
+  let grid, piece, nextPiece, score, lines, level;
+  let dropInterval, dropTimer = 0, lastTime = 0;
+  let running = false, paused = false, gameOver = false;
+  let bag = [];
+
+  function randomKind() {
+    // 7-bag 随机：保证方块分布均匀
+    if (bag.length === 0) bag = KINDS.slice().sort(() => Math.random() - 0.5);
+    return bag.pop();
+  }
+
+  function newPiece(kind) {
+    const shape = SHAPES[kind].map(r => r.slice());
+    return {
+      kind, shape,
+      x: Math.floor((COLS - shape[0].length) / 2),
+      y: kind === 'I' ? -1 : 0
+    };
+  }
+
+  function rotate(shape) {
+    const n = shape.length;
+    const out = Array.from({ length: n }, () => Array(n).fill(0));
+    for (let r = 0; r < n; r++)
+      for (let c = 0; c < n; c++)
+        out[c][n - 1 - r] = shape[r][c];
+    return out;
+  }
+
+  function collides(p, dx, dy, shape) {
+    const s = shape || p.shape;
+    for (let r = 0; r < s.length; r++) {
+      for (let c = 0; c < s[r].length; c++) {
+        if (!s[r][c]) continue;
+        const x = p.x + c + dx, y = p.y + r + dy;
+        if (x < 0 || x >= COLS || y >= ROWS) return true;
+        if (y >= 0 && grid[y][x]) return true;
+      }
+    }
+    return false;
+  }
+
+  function merge() {
+    piece.shape.forEach((row, r) => row.forEach((v, c) => {
+      if (v && piece.y + r >= 0) grid[piece.y + r][piece.x + c] = piece.kind;
+    }));
+  }
+
+  function clearLines() {
+    let cleared = 0;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      if (grid[r].every(v => v)) {
+        grid.splice(r, 1);
+        grid.unshift(Array(COLS).fill(0));
+        cleared++;
+        r++; // 该行下移后需重新检查
+      }
+    }
+    if (cleared) {
+      lines += cleared;
+      score += LINE_SCORES[cleared] * level;
+      level = Math.floor(lines / 10) + 1;
+      dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+      updateHud();
+    }
+  }
+
+  function spawn() {
+    piece = nextPiece || newPiece(randomKind());
+    nextPiece = newPiece(randomKind());
+    drawNext();
+    if (collides(piece, 0, 0)) endGame();
+  }
+
+  function ghostY() {
+    let dy = 0;
+    while (!collides(piece, 0, dy + 1)) dy++;
+    return piece.y + dy;
+  }
+
+  function lock() {
+    merge();
+    clearLines();
+    spawn();
+  }
+
+  function move(dx) {
+    if (running && !paused && !collides(piece, dx, 0)) piece.x += dx;
+  }
+  function softDrop() {
+    if (!running || paused) return;
+    if (!collides(piece, 0, 1)) { piece.y++; score += 1; updateHud(); }
+    else lock();
+  }
+  function hardDrop() {
+    if (!running || paused) return;
+    while (!collides(piece, 0, 1)) { piece.y++; score += 2; }
+    updateHud();
+    lock();
+  }
+  function rotatePiece() {
+    if (!running || paused) return;
+    const s = rotate(piece.shape);
+    // 简单墙踢：原位、左移、右移、左移2、右移2
+    for (const dx of [0, -1, 1, -2, 2]) {
+      if (!collides(piece, dx, 0, s)) {
+        piece.shape = s;
+        piece.x += dx;
+        return;
+      }
+    }
+  }
+
+  function cell(ctx, x, y, color, size, alpha) {
+    const px = x * size, py = y * size;
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
+    // 高光
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(px + 1, py + 1, size - 2, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(px + 1, py + size - 5, size - 2, 4);
+    ctx.globalAlpha = 1;
+  }
+
+  function draw() {
+    boardCtx.fillStyle = '#0d1117';
+    boardCtx.fillRect(0, 0, boardCv.width, boardCv.height);
+    // 网格线
+    boardCtx.strokeStyle = 'rgba(255,255,255,0.04)';
+    for (let c = 1; c < COLS; c++) {
+      boardCtx.beginPath();
+      boardCtx.moveTo(c * SIZE, 0); boardCtx.lineTo(c * SIZE, ROWS * SIZE);
+      boardCtx.stroke();
+    }
+    for (let r = 1; r < ROWS; r++) {
+      boardCtx.beginPath();
+      boardCtx.moveTo(0, r * SIZE); boardCtx.lineTo(COLS * SIZE, r * SIZE);
+      boardCtx.stroke();
+    }
+    // 已固定的方块
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        if (grid[r][c]) cell(boardCtx, c, r, COLORS[grid[r][c]], SIZE);
+    if (piece) {
+      // 落点影子
+      const gy = ghostY();
+      piece.shape.forEach((row, r) => row.forEach((v, c) => {
+        if (v && gy + r >= 0) cell(boardCtx, piece.x + c, gy + r, COLORS[piece.kind], SIZE, 0.2);
+      }));
+      // 当前方块
+      piece.shape.forEach((row, r) => row.forEach((v, c) => {
+        if (v && piece.y + r >= 0) cell(boardCtx, piece.x + c, piece.y + r, COLORS[piece.kind], SIZE);
+      }));
+    }
+    if (!running || gameOver || paused) {
+      boardCtx.fillStyle = 'rgba(0,0,0,0.6)';
+      boardCtx.fillRect(0, 0, boardCv.width, boardCv.height);
+      boardCtx.fillStyle = '#fff';
+      boardCtx.textAlign = 'center';
+      boardCtx.font = 'bold 26px "Microsoft YaHei", sans-serif';
+      const msg = gameOver ? '游戏结束' : paused ? '已暂停' : '准备好了吗？';
+      boardCtx.fillText(msg, boardCv.width / 2, boardCv.height / 2 - 10);
+      boardCtx.font = '14px "Microsoft YaHei", sans-serif';
+      boardCtx.fillStyle = '#8b949e';
+      boardCtx.fillText(gameOver ? '点击按钮重新开始' : '按 开始游戏 / P 键', boardCv.width / 2, boardCv.height / 2 + 22);
+    }
+  }
+
+  function drawNext() {
+    nextCtx.clearRect(0, 0, nextCv.width, nextCv.height);
+    if (!nextPiece) return;
+    const s = SHAPES[nextPiece.kind];
+    // 裁剪实际占用的行，使预览居中
+    const rows = s.map((row, i) => row.some(v => v) ? i : -1).filter(i => i >= 0);
+    const top = rows[0], bottom = rows[rows.length - 1];
+    const h = bottom - top + 1, w = s[0].length;
+    const size = 20;
+    const ox = (nextCv.width - w * size) / 2;
+    const oy = (nextCv.height - h * size) / 2;
+    for (let r = top; r <= bottom; r++)
+      for (let c = 0; c < w; c++)
+        if (s[r][c]) {
+          nextCtx.save();
+          nextCtx.translate(ox, oy - top * size);
+          cell(nextCtx, c, r, COLORS[nextPiece.kind], size);
+          nextCtx.restore();
+        }
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score;
+    levelEl.textContent = level;
+    linesEl.textContent = lines;
+  }
+
+  function loop(time) {
+    const dt = time - lastTime;
+    lastTime = time;
+    if (running && !paused && !gameOver) {
+      dropTimer += dt;
+      if (dropTimer > dropInterval) {
+        dropTimer = 0;
+        if (!collides(piece, 0, 1)) piece.y++;
+        else lock();
+      }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function start() {
+    if (gameOver || !running) {
+      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      score = 0; lines = 0; level = 1;
+      dropInterval = 1000; dropTimer = 0;
+      bag = [];
+      nextPiece = null;
+      gameOver = false;
+      running = true;
+      paused = false;
+      btn.textContent = '重新开始';
+      spawn();
+      updateHud();
+    }
+  }
+
+  function endGame() {
+    running = false;
+    gameOver = true;
+    btn.textContent = '再玩一次';
+  }
+
+  function togglePause() {
+    if (!running && !paused) return;
+    if (gameOver) { start(); return; }
+    paused = !paused;
+    btn.textContent = paused ? '继续' : '暂停';
+  }
+
+  btn.addEventListener('click', () => {
+    if (!running && !gameOver) start();
+    else if (gameOver) start();
+    else togglePause();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault();
+    switch (e.key) {
+      case 'ArrowLeft':  move(-1); break;
+      case 'ArrowRight': move(1);  break;
+      case 'ArrowDown':  softDrop(); break;
+      case 'ArrowUp':    rotatePiece(); break;
+      case ' ':          hardDrop(); break;
+      case 'p': case 'P': togglePause(); break;
+      case 'r': case 'R': start(); break;
+    }
+  });
+
+  // 初始化空棋盘并启动渲染循环
+  grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  requestAnimationFrame(t => { lastTime = t; loop(t); });
+})();
+</script>
+
+<!-- 游戏大厅返回入口 -->
+<style id="backHomeStyle">
+  #backHome{
+    position:fixed;left:14px;bottom:14px;z-index:2147483646;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:999px;
+    background:rgba(24,28,37,.78);
+    color:#fff !important;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;font-weight:700;line-height:1.2;letter-spacing:.02em;
+    text-decoration:none !important;
+    border:1px solid rgba(255,255,255,.24);
+    box-shadow:0 6px 20px rgba(0,0,0,.24);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .18s ease,transform .18s ease;
+  }
+  #backHome:hover{background:rgba(46,54,72,.92);transform:translateY(-2px)}
+  #backHome:active{transform:translateY(0) scale(.97)}
+  #backHome:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+  #backHome svg{width:14px;height:14px;flex:none}
+  @media print{#backHome{display:none}}
+</style>
+<a id="backHome" href="index.html" title="返回游戏大厅" aria-label="返回游戏大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><span>返回大厅</span></a>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云朵泡泡屋 · 解压小游戏</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNiZmVhZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmQ4ZWEiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYiIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjk1Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNjNWVkZmYiIHN0b3Atb3BhY2l0eT0iLjgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmNWJmZTAiIHN0b3Atb3BhY2l0eT0iLjkiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNiZykiLz48cGF0aCBkPSJNMTQgNDNjLTUgMC04LTMuNS04LThzMy41LTggOC04YzEtOCA3LTEzIDE1LTEzIDcgMCAxMiA0IDE0IDEwIDctMSAxMyA0IDEzIDEwIDAgNS00IDktMTAgOUgxNHoiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii45NSIvPjxjaXJjbGUgY3g9IjQzIiBjeT0iMjIiIHI9IjEwIiBmaWxsPSJ1cmwoI2IpIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS41Ii8+PGVsbGlwc2UgY3g9IjM5LjUiIGN5PSIxOC41IiByeD0iMy4yIiByeT0iMS43IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuOTUiIHRyYW5zZm9ybT0icm90YXRlKC0zNSAzOS41IDE4LjUpIi8+PGNpcmNsZSBjeD0iMjAiIGN5PSI0OCIgcj0iNSIgZmlsbD0idXJsKCNiKSIgc3Ryb2tlPSIjZmZmIi8+PHBhdGggZD0iTTE4LjUgNDYuNWwyLTEiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik01MCA0M2wxLjUgMyAzIDEuNS0zIDEuNS0xLjUgMy0xLjUtMy0zLTEuNSAzLTEuNXoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNiZmVhZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmQ4ZWEiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYiIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjk1Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNjNWVkZmYiIHN0b3Atb3BhY2l0eT0iLjgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmNWJmZTAiIHN0b3Atb3BhY2l0eT0iLjkiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNiZykiLz48cGF0aCBkPSJNMTQgNDNjLTUgMC04LTMuNS04LThzMy41LTggOC04YzEtOCA3LTEzIDE1LTEzIDcgMCAxMiA0IDE0IDEwIDctMSAxMyA0IDEzIDEwIDAgNS00IDktMTAgOUgxNHoiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii45NSIvPjxjaXJjbGUgY3g9IjQzIiBjeT0iMjIiIHI9IjEwIiBmaWxsPSJ1cmwoI2IpIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS41Ii8+PGVsbGlwc2UgY3g9IjM5LjUiIGN5PSIxOC41IiByeD0iMy4yIiByeT0iMS43IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuOTUiIHRyYW5zZm9ybT0icm90YXRlKC0zNSAzOS41IDE4LjUpIi8+PGNpcmNsZSBjeD0iMjAiIGN5PSI0OCIgcj0iNSIgZmlsbD0idXJsKCNiKSIgc3Ryb2tlPSIjZmZmIi8+PHBhdGggZD0iTTE4LjUgNDYuNWwyLTEiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik01MCA0M2wxLjUgMyAzIDEuNS0zIDEuNS0xLjUgMy0xLjUtMy0zLTEuNSAzLTEuNXoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=">
+<style>
+:root{--ink:#38516b;--soft:#eef8ff;--pink:#ffdce8;--blue:#bfe8ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;color:var(--ink);
+background:linear-gradient(145deg,#e7f6ff 0%,#f9edff 52%,#fff2e8 100%);overflow:hidden}
+.wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:26px 16px 18px}
+h1{margin:5px 0 4px;font-size:clamp(25px,4vw,38px);letter-spacing:2px}
+.sub{margin:0 0 18px;color:#718ba2;font-size:14px}
+.panel{width:min(900px,96vw);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+background:#ffffffb8;border:1px solid #fff;border-radius:18px;padding:12px 16px;box-shadow:0 8px 28px #8db8d522}
+.stat{font-weight:700;font-size:15px}.stat span{color:#ed82a9;font-size:20px;margin-left:5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:999px;padding:9px 16px;background:#d8efff;color:#41627d;font-weight:700;cursor:pointer;transition:.2s}
+button:hover{transform:translateY(-2px);filter:brightness(.98)}
+button.primary{background:#ffcee0;color:#884e6a}
+#game{position:relative;width:min(900px,96vw);height:min(570px,62vh);min-height:360px;margin-top:16px;overflow:hidden;
+border:2px solid #ffffffd9;border-radius:28px;background:linear-gradient(180deg,#dff4ffdd,#f8eaffdd);
+box-shadow:0 18px 50px #9db8d533;cursor:crosshair}
+#game:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 20% 20%,#fff9 0 5%,transparent 30%),radial-gradient(ellipse at 80% 70%,#fff8 0 4%,transparent 27%);pointer-events:none}
+.bubble{position:absolute;border-radius:50%;display:grid;place-items:center;cursor:pointer;user-select:none;
+background:radial-gradient(circle at 32% 27%,#ffffffed 0 7%,#ffffff80 12%,#b9e7ff9c 43%,#f7cce88c 78%,#fff9 100%);
+border:1px solid #ffffffd9;box-shadow:inset -8px -10px 18px #9cc9e944,inset 5px 6px 14px #fff9,0 5px 16px #8ab9d522;
+animation:float var(--dur,5s) ease-in-out infinite alternate;transition:transform .12s,opacity .18s}
+.bubble:after{content:"";position:absolute;width:22%;height:12%;border-radius:50%;background:#fff9;top:19%;left:23%;transform:rotate(-35deg)}
+.bubble:hover{transform:scale(1.12)}
+.bubble.pop{transform:scale(1.65);opacity:0;pointer-events:none}
+@keyframes float{from{translate:0 0}to{translate:0 -24px}}
+.hint{margin:13px 0 0;color:#7891a7;font-size:13px;text-align:center}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;
+color:#66839c;font-weight:700;font-size:20px;text-shadow:0 1px white}
+#toast small{display:block;font-size:13px;font-weight:500;margin-top:7px}
+.footer{margin-top:10px;color:#9aabba;font-size:12px}
+@media(max-width:560px){.wrap{padding-top:18px}#game{height:58vh;min-height:330px}.panel{padding:10px 12px}.stat{font-size:13px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>☁️ 云朵泡泡屋</h1>
+  <p class="sub">慢下来，戳破烦恼，收集一点点好心情。</p>
+  <section class="panel">
+    <div class="stat">已戳破 <span id="score">0</span></div>
+    <div class="stat">连击 <span id="combo">0</span> ✨</div>
+    <div class="stat">时间 <span id="time">60</span>s</div>
+    <div class="actions">
+      <button id="sound">🔔 音效：开</button>
+      <button class="primary" id="start">重新开始</button>
+    </div>
+  </section>
+  <section id="game" aria-label="泡泡游戏区域">
+    <div id="toast">准备好放松了吗？<small>点击泡泡，把烦恼轻轻戳破</small></div>
+  </section>
+  <p class="hint">小提示：连续快速戳泡泡可以增加连击；没有输赢，开心就好 ♡</p>
+  <div class="footer">深呼吸一下 · 肩膀放松 · 现在只专注这一刻</div>
+</main>
+<script>
+(() => {
+ const game=document.querySelector('#game'), scoreEl=document.querySelector('#score'),
+ comboEl=document.querySelector('#combo'), timeEl=document.querySelector('#time'),
+ toast=document.querySelector('#toast'), startBtn=document.querySelector('#start'), soundBtn=document.querySelector('#sound');
+ let score=0,combo=0,time=60,running=false,soundOn=true,lastPop=0,timer=null,spawnTimer=null,audio=null;
+ const sizes=[42,52,62,72,84];
+ function beep(freq=520){
+   if(!soundOn)return;
+   try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+   const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=freq;
+   g.gain.setValueAtTime(.055,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.13);
+   o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.14)}catch(e){}
+ }
+ function makeBubble(){
+   if(!running)return;
+   const b=document.createElement('div');b.className='bubble';
+   const size=sizes[Math.floor(Math.random()*sizes.length)];
+   b.style.width=size+'px';b.style.height=size+'px';
+   b.style.left=Math.max(4,Math.random()*(game.clientWidth-size-8))+'px';
+   b.style.top=Math.max(8,Math.random()*(game.clientHeight-size-8))+'px';
+   b.style.setProperty('--dur',(3+Math.random()*4)+'s');
+   b.addEventListener('pointerdown',e=>{
+     e.stopPropagation();if(!running||b.classList.contains('pop'))return;
+     const now=Date.now();combo=now-lastPop<1800?combo+1:1;lastPop=now;
+     score+=combo>=5?2:1;scoreEl.textContent=score;comboEl.textContent=combo;
+     b.classList.add('pop');beep(420+Math.min(combo,10)*55);
+     if(combo>=5)showToast('连击 '+combo+'！好耶 ✨');
+     setTimeout(()=>b.remove(),190);
+   });
+   game.appendChild(b);
+ }
+ function showToast(t){toast.innerHTML=t;toast.style.opacity='1';clearTimeout(showToast.t);showToast.t=setTimeout(()=>{if(running)toast.style.opacity='0'},900)}
+ function start(){
+   clearInterval(timer);clearInterval(spawnTimer);game.querySelectorAll('.bubble').forEach(b=>b.remove());
+   score=0;combo=0;time=60;lastPop=0;running=true;
+   scoreEl.textContent='0';comboEl.textContent='0';timeEl.textContent='60';toast.style.opacity='0';
+   for(let i=0;i<12;i++)makeBubble();
+   spawnTimer=setInterval(()=>{if(game.querySelectorAll('.bubble').length<24)makeBubble()},650);
+   timer=setInterval(()=>{time--;timeEl.textContent=time;if(time<=0)end()},1000);
+ }
+ function end(){
+   running=false;clearInterval(timer);clearInterval(spawnTimer);
+   toast.innerHTML=`时间到啦！你戳破了 ${score} 个泡泡 💗<small>做得很好，记得给自己一个微笑。</small>`;
+   toast.style.opacity='1';beep(660);
+ }
+ startBtn.addEventListener('click',start);
+ soundBtn.addEventListener('click',()=>{soundOn=!soundOn;soundBtn.textContent=soundOn?'🔔 音效：开':'🔕 音效：关';if(soundOn)beep()});
+ start();
+})();
+</script>
+
+<!-- 游戏大厅返回入口 -->
+<style id="backHomeStyle">
+  #backHome{
+    position:fixed;left:14px;bottom:14px;z-index:2147483646;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:999px;
+    background:rgba(24,28,37,.78);
+    color:#fff !important;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;font-weight:700;line-height:1.2;letter-spacing:.02em;
+    text-decoration:none !important;
+    border:1px solid rgba(255,255,255,.24);
+    box-shadow:0 6px 20px rgba(0,0,0,.24);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .18s ease,transform .18s ease;
+  }
+  #backHome:hover{background:rgba(46,54,72,.92);transform:translateY(-2px)}
+  #backHome:active{transform:translateY(0) scale(.97)}
+  #backHome:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+  #backHome svg{width:14px;height:14px;flex:none}
+  @media print{#backHome{display:none}}
+</style>
+<a id="backHome" href="index.html" title="返回游戏大厅" aria-label="返回游戏大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><span>返回大厅</span></a>
+</body>
+</html>
