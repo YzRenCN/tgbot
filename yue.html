@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>拟真吉他</title>
+<style>
+  :root {
+    --bg: #17120e; --panel: #241b14; --line: #3a2c20; --text: #f1e6d6; --dim: #a89782;
+    --accent: #f0a53a; --accent-d: #c77f16;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, #2c2018, var(--bg));
+    color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    display: flex; justify-content: center; padding: 20px 16px 40px;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #app { width: min(100%, 980px); }
+  h1 { font-size: 22px; margin: 4px 0 2px; letter-spacing: .5px; }
+  .sub { color: var(--dim); font-size: 13px; margin-bottom: 14px; line-height: 1.7; }
+  canvas {
+    width: 100%; display: block; aspect-ratio: 960 / 310; border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5); touch-action: none; cursor: crosshair;
+    background: #2a1b10;
+  }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row + .row { margin-top: 10px; }
+  .label { color: var(--dim); font-size: 12px; min-width: 52px; }
+  button, select {
+    font: inherit; font-size: 14px; color: var(--text); background: #33261b; border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  button:hover { background: #3f2f21; }
+  button.on { background: var(--accent); color: #1d1308; border-color: var(--accent); font-weight: 700; }
+  button .k { font-size: 10px; opacity: .6; margin-left: 5px; }
+  .chord { min-width: 52px; }
+  input[type=range] { accent-color: var(--accent); width: 130px; }
+  .notes { display: flex; gap: 6px; min-height: 30px; align-items: center; flex-wrap: wrap; }
+  .note { background: #33261b; border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .note.new { border-color: var(--accent); color: var(--accent); }
+  .help { color: var(--dim); font-size: 12.5px; line-height: 1.9; }
+  kbd { border: 1px solid var(--dim); border-radius: 4px; padding: 0 5px; font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🎸 拟真吉他</h1>
+  <div class="sub">在指板上点按或拖过琴弦即可弹奏。声音由弦的物理模型实时合成（Karplus-Strong），首次点击后才会发声。</div>
+
+  <canvas id="board"></canvas>
+
+  <div class="panel">
+    <div class="row">
+      <span class="label">和弦</span>
+      <button id="free" class="on">自由弹奏</button>
+      <span id="chords" style="display:contents"></span>
+    </div>
+    <div class="row">
+      <span class="label">扫弦</span>
+      <button id="down">⬇ 下扫 <span class="k">空格</span></button>
+      <button id="up">⬆ 上扫 <span class="k">↑</span></button>
+      <button id="auto">▶ 自动节奏</button>
+      <span class="label" style="min-width:auto;margin-left:6px">速度</span>
+      <input id="bpm" type="range" min="60" max="160" value="92"><span id="bpmv" class="label" style="min-width:56px">92 BPM</span>
+    </div>
+    <div class="row">
+      <span class="label">音色</span>
+      <select id="tone">
+        <option value="steel">民谣吉他（钢弦）</option>
+        <option value="nylon">古典吉他（尼龙弦）</option>
+        <option value="electric">电吉他（过载）</option>
+      </select>
+      <span class="label" style="margin-left:6px">音量</span><input id="vol" type="range" min="0" max="100" value="80">
+      <span class="label" style="margin-left:6px">混响</span><input id="rev" type="range" min="0" max="100" value="25">
+    </div>
+    <div class="row">
+      <span class="label">刚弹</span>
+      <div class="notes" id="notes"></div>
+    </div>
+  </div>
+
+  <div class="panel help">
+    <b>操作</b>：自由弹奏时，点击指板的位置 = 该弦按在那一品并拨响；按住上下拖动可扫过多根弦，越靠右品位越高。选了和弦后，按和弦指法发声。<br>
+    键盘：<kbd>1</kbd>–<kbd>6</kbd> 拨一弦到六弦（1 为最细的高音 E 弦）　<kbd>空格</kbd>/<kbd>↓</kbd> 下扫　<kbd>↑</kbd> 上扫
+    和弦 <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd>　<kbd>Esc</kbd> 回到自由弹奏
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ================= 常量 =================
+  const W = 960, H = 310;
+  const NUT = 70, SCALE = 1620, BRIDGE = 940, TOP = 50, GAP = 40;
+  const OPEN = [40, 45, 50, 55, 59, 64];                       // E2 A2 D3 G3 B3 E4（0 = 最粗的低音 E 弦）
+  const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const noteName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+  const midiFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+  const fretX = n => NUT + SCALE * (1 - Math.pow(2, -n / 12));
+  const rowY = i => TOP + (5 - i) * GAP;                        // 低音弦在下方
+  function fretAtX(x) {
+    if (x < NUT) return 0;
+    for (let n = 1; n <= 12; n++) if (x <= fretX(n)) return n;
+    return 12;
+  }
+
+  // 和弦指法：从低音 E 弦到高音 E 弦，-1 = 不弹，0 = 空弦
+  const CHORDS = [
+    ['C',  [-1,3,2,0,1,0], 'q'], ['D',  [-1,-1,0,2,3,2], 'w'], ['E',  [0,2,2,1,0,0], 'e'],
+    ['F',  [1,3,3,2,1,1], 'r'],  ['G',  [3,2,0,0,0,3], 't'],   ['A',  [-1,0,2,2,2,0], 'y'],
+    ['Am', [-1,0,2,2,1,0], 'u'], ['Dm', [-1,-1,0,2,3,1], 'i'], ['Em', [0,2,2,0,0,0], 'o']
+  ];
+
+  // ================= 音色参数 =================
+  const TONES = {
+    steel:    { bright: 0.30, t60: 4.2, pick: 0.12, beat: 0.0007, body: 1,   drive: 0, lp: 9000, click: 0.22, dur: 3.6 },
+    nylon:    { bright: 0.72, t60: 3.0, pick: 0.17, beat: 0.0005, body: 1.2, drive: 0, lp: 4200, click: 0.07, dur: 3.0 },
+    electric: { bright: 0.35, t60: 5.5, pick: 0.24, beat: 0.0004, body: 0,   drive: 1, lp: 5200, click: 0.10, dur: 4.0 }
+  };
+
+  // ================= 弦的物理建模（Karplus-Strong） =================
+  // 分数延迟线 + 两点平均损耗滤波 + 拨弦位置梳状激励 + 双偏振（轻微失谐产生拍音）
+  function simulateString(freq, sr, len, tone, exciteGain, detune) {
+    const f = freq * (1 + detune);
+    const D = sr / f - 0.5;                                      // 平均滤波器带来 0.5 个采样延迟，予以补偿
+    const N0 = Math.ceil(D) + 3;
+    const x = new Float32Array(len);
+
+    // 激励：低通噪声 → 拨弦位置梳状滤波（拨得越靠近琴桥，越明亮、越尖）
+    const raw = new Float32Array(N0);
+    let v = 0;
+    for (let n = 0; n < N0; n++) {
+      v = tone.bright * v + (1 - tone.bright) * (Math.random() * 2 - 1);
+      raw[n] = v;
+    }
+    const pp = Math.max(1, Math.round(tone.pick * D));
+    let mean = 0;
+    for (let n = 0; n < N0; n++) { x[n] = raw[n] - (n >= pp ? raw[n - pp] : 0); mean += x[n]; }
+    mean /= N0;
+    for (let n = 0; n < N0; n++) x[n] = (x[n] - mean) * exciteGain;
+
+    // 每次通过的损耗，使基频的 T60 约为设定值；越高的音衰减越快
+    const t60 = tone.t60 * Math.min(1.6, Math.pow(110 / f, 0.28));
+    const d = Math.pow(0.001, 1 / (t60 * f));
+
+    for (let n = N0; n < len; n++) {
+      const t = n - D, i = Math.floor(t), fr = t - i;
+      const s0 = x[i] * (1 - fr) + x[i + 1] * fr;
+      const s1 = x[i - 1] * (1 - fr) + x[i] * fr;
+      x[n] = d * 0.5 * (s0 + s1);
+    }
+    return x;
+  }
+
+  function genBuffer(freq, toneKey, sr) {
+    const tone = TONES[toneKey];
+    const len = Math.floor(sr * tone.dur);
+    const a = simulateString(freq, sr, len, tone, 1.0, 0);
+    const b = simulateString(freq, sr, len, tone, 0.55, tone.beat);   // 第二偏振
+    const out = new Float32Array(len);
+    for (let n = 0; n < len; n++) out[n] = a[n] + b[n];
+
+    // 拨片/指甲触弦的瞬态噪声（微分后偏高频）
+    const cl = Math.floor(sr * 0.012);
+    let prev = 0;
+    for (let n = 0; n < cl; n++) {
+      const r = Math.random() * 2 - 1;
+      out[n] += tone.click * (r - prev) * 0.5 * Math.exp(-n / (cl * 0.3));
+      prev = r;
+    }
+
+    // 归一化 + 尾部淡出
+    let peak = 0;
+    for (let n = 0; n < len; n++) peak = Math.max(peak, Math.abs(out[n]));
+    const g = 0.9 / (peak || 1);
+    const fade = Math.floor(sr * 0.08);
+    for (let n = 0; n < len; n++) {
+      let s = out[n] * g;
+      if (n > len - fade) s *= (len - n) / fade;
+      out[n] = s;
+    }
+    return out;
+  }
+  window.__guitar = { genBuffer };                                // 便于测试音高
+
+  // ================= 音频链路 =================
+  let ac = null, master, comp, bus, bodyFilters = [], preGain, toneLP, shaper, post, dry, conv, wet;
+  const cache = new Map();
+  const voices = [];
+  let toneKey = 'steel';
+
+  function makeImpulse(sec) {
+    const len = Math.floor(ac.sampleRate * sec);
+    const buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    return buf;
+  }
+
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ac = new AC();
+    master = ac.createGain();
+    comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
+
+    bus = ac.createGain();
+    // 琴箱共鸣：空气共振（约 100Hz）及箱板共振峰
+    [[95, 6, 4], [205, 4, 5], [410, 3, 3], [2300, 2.5, 1.2]].forEach(([f, g, q]) => {
+      const bq = ac.createBiquadFilter();
+      bq.type = 'peaking'; bq.frequency.value = f; bq.gain.value = g; bq.Q.value = q;
+      bodyFilters.push({ node: bq, gain: g });
+    });
+    preGain = ac.createGain();
+    toneLP = ac.createBiquadFilter(); toneLP.type = 'lowpass';
+    shaper = ac.createWaveShaper(); shaper.oversample = '4x';
+    post = ac.createGain();
+    dry = ac.createGain();
+    conv = ac.createConvolver(); conv.buffer = makeImpulse(1.8);
+    wet = ac.createGain();
+
+    let node = bus;
+    bodyFilters.forEach(b => { node.connect(b.node); node = b.node; });
+    node.connect(preGain); preGain.connect(shaper); shaper.connect(toneLP); toneLP.connect(post);
+    post.connect(dry); dry.connect(master);
+    post.connect(conv); conv.connect(wet); wet.connect(master);
+    master.connect(comp); comp.connect(ac.destination);
+
+    applyTone(); applyVolume(); applyReverb();
+    if (ac.state === 'suspended') ac.resume();
+  }
+
+  function applyTone() {
+    if (!ac) return;
+    const t = TONES[toneKey];
+    bodyFilters.forEach(b => { b.node.gain.value = b.gain * t.body; });
+    toneLP.frequency.value = t.lp;
+    if (t.drive) {
+      const n = 2048, c = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 5) / Math.tanh(5) ; }
+      shaper.curve = c; preGain.gain.value = 3.2; post.gain.value = 0.9;
+    } else {
+      shaper.curve = null; preGain.gain.value = 1; post.gain.value = 1;
+    }
+  }
+  const volEl = document.getElementById('vol'), revEl = document.getElementById('rev');
+  function applyVolume() { if (ac) master.gain.value = Math.pow(volEl.value / 100, 1.6) * 1.1; }
+  function applyReverb() { if (ac) { const r = revEl.value / 100; wet.gain.value = r * 0.9; dry.gain.value = 1 - r * 0.25; } }
+
+  function getBuffer(midi) {
+    const key = toneKey + midi;
+    let b = cache.get(key);
+    if (!b) {
+      const data = genBuffer(midiFreq(midi), toneKey, ac.sampleRate);
+      b = ac.createBuffer(1, data.length, ac.sampleRate);
+      b.copyToChannel(data, 0);
+      cache.set(key, b);
+    }
+    return b;
+  }
+
+  // ================= 状态 =================
+  let chord = null;                                              // 当前和弦指法，null = 自由弹奏
+  let chordName = '';
+  const vib = Array.from({ length: 6 }, () => ({ amp: 0, phase: 0, fret: 0 }));
+
+  // ================= 拨弦 =================
+  function pluck(i, fret, vel = 0.85, delay = 0) {
+    initAudio();
+    const midi = OPEN[i] + fret;
+    const when = ac.currentTime + 0.005 + delay;
+    // 同一根弦再次被拨：旧音迅速被止住
+    const pv = voices[i];
+    if (pv) {
+      try { pv.g.gain.setTargetAtTime(0, when, 0.012); pv.src.stop(when + 0.12); } catch (e) {}
+    }
+    const src = ac.createBufferSource();
+    src.buffer = getBuffer(midi);
+    const g = ac.createGain();
+    g.gain.value = vel;
+    src.connect(g); g.connect(bus);
+    src.start(when);
+    voices[i] = { src, g };
+
+    setTimeout(() => {
+      vib[i].amp = Math.min(1, 0.55 + vel * 0.5);
+      vib[i].phase = Math.random() * 6.28;
+      vib[i].fret = fret;
+      showNote(noteName(midi));
+    }, delay * 1000);
+  }
+
+  function strum(dir) {
+    initAudio();
+    const shape = chord || [0,0,0,0,0,0];
+    const order = dir === 'down' ? [0,1,2,3,4,5] : [5,4,3,2,1,0];
+    let k = 0;
+    const spread = 0.016 + Math.random() * 0.008;
+    order.forEach(i => {
+      if (shape[i] < 0) return;
+      const vel = (dir === 'down' ? 0.8 - k * 0.02 : 0.62 + k * 0.02) + (Math.random() - 0.5) * 0.12;
+      pluck(i, shape[i], vel, k * spread);
+      k++;
+    });
+  }
+
+  // ================= 最近音符显示 =================
+  const notesEl = document.getElementById('notes');
+  let recent = [];
+  function showNote(name) {
+    recent.push(name); if (recent.length > 8) recent.shift();
+    notesEl.innerHTML = recent.map((n, j) => `<span class="note${j === recent.length - 1 ? ' new' : ''}">${n}</span>`).join('');
+  }
+
+  // ================= 画布 =================
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize(); window.addEventListener('resize', resize);
+
+  const hover = { on: false, x: 0, y: 0 };
+
+  function drawBoard() {
+    // 背景
+    ctx.fillStyle = '#1c130c'; ctx.fillRect(0, 0, W, H);
+    // 琴头侧（空弦区）
+    ctx.fillStyle = '#2b1d12'; ctx.fillRect(0, 20, NUT, 260);
+    // 指板木纹
+    const g = ctx.createLinearGradient(0, 22, 0, 278);
+    g.addColorStop(0, '#4a2e19'); g.addColorStop(.5, '#583720'); g.addColorStop(1, '#432914');
+    ctx.fillStyle = g; ctx.fillRect(NUT, 22, W - NUT - 10, 256);
+    ctx.save();
+    ctx.globalAlpha = .08; ctx.strokeStyle = '#000';
+    for (let y = 26; y < 278; y += 5) {
+      ctx.beginPath(); ctx.moveTo(NUT, y);
+      for (let x = NUT; x < W; x += 40) ctx.lineTo(x, y + Math.sin(x * .02 + y) * 1.2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 品位标记
+    ctx.fillStyle = 'rgba(240,225,200,.55)';
+    [3,5,7,9].forEach(n => dot((fretX(n - 1) + fretX(n)) / 2, TOP + GAP * 2.5, 6));
+    dot((fretX(11) + fretX(12)) / 2, TOP + GAP * 1.5, 6);
+    dot((fretX(11) + fretX(12)) / 2, TOP + GAP * 3.5, 6);
+
+    // 悬停高亮
+    if (hover.on && !chord && hover.x > 0) {
+      const f = fretAtX(hover.x);
+      const x0 = f === 0 ? 0 : fretX(f - 1), x1 = f === 0 ? NUT : fretX(f);
+      ctx.fillStyle = 'rgba(255,210,120,.10)'; ctx.fillRect(x0, 22, x1 - x0, 256);
+    }
+
+    // 品丝
+    for (let n = 1; n <= 12; n++) {
+      const x = fretX(n);
+      const lg = ctx.createLinearGradient(x - 2, 0, x + 2, 0);
+      lg.addColorStop(0, '#6d6d6d'); lg.addColorStop(.5, '#e4e4e4'); lg.addColorStop(1, '#777');
+      ctx.fillStyle = lg; ctx.fillRect(x - 2, 22, 4, 256);
+    }
+    // 琴枕
+    ctx.fillStyle = '#efe6cf'; ctx.fillRect(NUT - 5, 20, 7, 260);
+    // 琴桥
+    const bg = ctx.createLinearGradient(BRIDGE - 8, 0, BRIDGE + 8, 0);
+    bg.addColorStop(0, '#2a1a10'); bg.addColorStop(1, '#120a05');
+    ctx.fillStyle = bg; ctx.fillRect(BRIDGE - 4, 20, 18, 260);
+    ctx.fillStyle = '#d9d2c0'; ctx.fillRect(BRIDGE - 5, 24, 3, 252);
+
+    // 品位数字
+    ctx.fillStyle = 'rgba(240,225,200,.45)'; ctx.font = '12px -apple-system, sans-serif'; ctx.textAlign = 'center';
+    for (let n = 1; n <= 12; n++) ctx.fillText(String(n), (fretX(n - 1) + fretX(n)) / 2, 298);
+
+    // 弦名
+    ctx.font = 'bold 14px -apple-system, sans-serif'; ctx.fillStyle = 'rgba(240,225,200,.7)';
+    const labels = ['E', 'A', 'D', 'G', 'B', 'e'];
+    for (let i = 0; i < 6; i++) ctx.fillText(labels[i], 14, rowY(i) + 5);
+
+    // 和弦指法标记
+    if (chord) {
+      for (let i = 0; i < 6; i++) {
+        const f = chord[i], y = rowY(i);
+        if (f < 0) { ctx.fillStyle = '#e57a6a'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('✕', 45, y + 5); }
+        else if (f === 0) { ctx.strokeStyle = '#9fd68a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(45, y, 6, 0, 7); ctx.stroke(); }
+        else {
+          const x = (fretX(f - 1) + fretX(f)) / 2;
+          ctx.fillStyle = '#f0a53a'; ctx.shadowColor = 'rgba(240,165,58,.6)'; ctx.shadowBlur = 8;
+          dot(x, y, 10); ctx.shadowBlur = 0;
+        }
+      }
+    }
+  }
+  function dot(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+
+  const SW = [3.6, 3.0, 2.4, 1.7, 1.3, 1.0];
+  function drawStrings(t, dt) {
+    for (let i = 0; i < 6; i++) {
+      const y0 = rowY(i), v = vib[i];
+      const wound = i < 3;
+      const xa = v.fret === 0 ? NUT : fretX(v.fret) - 5;
+      const freq = midiFreq(OPEN[i] + v.fret);
+      const vis = Math.min(freq * 0.35, 70);                     // 视觉振动频率（慢放）
+      ctx.lineWidth = SW[i];
+      ctx.strokeStyle = wound ? '#d9b46a' : '#e9e9ea';
+      if (v.amp > 0.02) { ctx.shadowColor = wound ? 'rgba(255,200,100,.8)' : 'rgba(255,255,255,.7)'; ctx.shadowBlur = 6 * v.amp; }
+      ctx.beginPath(); ctx.moveTo(18, y0); ctx.lineTo(xa, y0);
+      if (v.amp > 0.01) {
+        const A = 9 * v.amp * Math.sin(t * vis + v.phase);
+        for (let x = xa; x <= BRIDGE - 5; x += 6) ctx.lineTo(x, y0 + A * Math.sin(Math.PI * (x - xa) / (BRIDGE - 5 - xa)));
+      }
+      ctx.lineTo(BRIDGE - 5, y0); ctx.stroke(); ctx.shadowBlur = 0;
+      if (wound) {                                                // 缠绕弦的纹理
+        ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = '#6b4a14'; ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(NUT, y0); ctx.lineTo(BRIDGE - 5, y0); ctx.stroke(); ctx.restore();
+      }
+      v.amp *= Math.exp(-dt * (1.1 + i * -0.1 + (i > 2 ? 0.5 : 0)));
+      if (v.amp < 0.005) v.amp = 0;
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    drawBoard(); drawStrings(now / 1000, dt);
+    // 自由弹奏时，悬停的虚影按指位
+    if (hover.on && !chord && hover.x > NUT) {
+      const f = fretAtX(hover.x);
+      let bi = 0, bd = 1e9;
+      for (let i = 0; i < 6; i++) { const d = Math.abs(hover.y - rowY(i)); if (d < bd) { bd = d; bi = i; } }
+      if (bd < 22) {
+        ctx.fillStyle = 'rgba(240,165,58,.5)';
+        dot((fretX(f - 1) + fretX(f)) / 2, rowY(bi), 9);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ================= 指针交互 =================
+  let pressing = false, lastY = 0;
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function pluckFromPointer(i, x, vel) {
+    const fret = chord ? chord[i] : fretAtX(x);
+    if (fret < 0) return;
+    pluck(i, fret, vel);
+  }
+  canvas.addEventListener('pointerdown', e => {
+    initAudio();
+    pressing = true; canvas.setPointerCapture(e.pointerId);
+    const p = pos(e); lastY = p.y; hover.on = true; hover.x = p.x; hover.y = p.y;
+    let bi = -1, bd = 22;
+    for (let i = 0; i < 6; i++) { const d = Math.abs(p.y - rowY(i)); if (d < bd) { bd = d; bi = i; } }
+    if (bi >= 0) pluckFromPointer(bi, p.x, 0.85);
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = pos(e); hover.on = true; hover.x = p.x; hover.y = p.y;
+    if (!pressing) return;
+    for (let i = 0; i < 6; i++) {
+      const y = rowY(i);
+      if ((lastY - y) * (p.y - y) < 0) pluckFromPointer(i, p.x, 0.7 + Math.min(0.25, Math.abs(p.y - lastY) / 60 * 0.25));
+    }
+    lastY = p.y;
+  });
+  const endP = () => { pressing = false; };
+  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', endP);
+  canvas.addEventListener('pointerleave', () => { hover.on = false; });
+
+  // ================= 控件 =================
+  const chordsEl = document.getElementById('chords');
+  const freeBtn = document.getElementById('free');
+  const chordBtns = [];
+  CHORDS.forEach(([name, shape, key]) => {
+    const b = document.createElement('button');
+    b.className = 'chord'; b.innerHTML = `${name}<span class="k">${key.toUpperCase()}</span>`;
+    b.addEventListener('click', () => { setChord(name); b.blur(); });
+    chordsEl.appendChild(b); chordBtns.push([name, b]);
+  });
+  function setChord(name) {
+    if (!name) { chord = null; chordName = ''; }
+    else { const c = CHORDS.find(c => c[0] === name); chord = c[1]; chordName = name; }
+    freeBtn.classList.toggle('on', !chord);
+    chordBtns.forEach(([n, b]) => b.classList.toggle('on', n === chordName));
+  }
+  freeBtn.addEventListener('click', () => { setChord(null); freeBtn.blur(); });
+  document.getElementById('down').addEventListener('click', e => { strum('down'); e.currentTarget.blur(); });
+  document.getElementById('up').addEventListener('click', e => { strum('up'); e.currentTarget.blur(); });
+
+  document.getElementById('tone').addEventListener('change', e => { toneKey = e.target.value; applyTone(); e.target.blur(); });
+  volEl.addEventListener('input', applyVolume);
+  revEl.addEventListener('input', applyReverb);
+
+  // 自动节奏：D . D U . U D U（八分音符）
+  const bpmEl = document.getElementById('bpm'), bpmv = document.getElementById('bpmv'), autoBtn = document.getElementById('auto');
+  const PATTERN = ['down', null, 'down', 'up', null, 'up', 'down', 'up'];
+  let autoOn = false, step = 0, timer = null;
+  bpmEl.addEventListener('input', () => { bpmv.textContent = bpmEl.value + ' BPM'; });
+  function tick() {
+    if (!autoOn) return;
+    const s = PATTERN[step % 8]; step++;
+    if (s) strum(s);
+    timer = setTimeout(tick, 60000 / bpmEl.value / 2);
+  }
+  autoBtn.addEventListener('click', () => {
+    autoOn = !autoOn; autoBtn.classList.toggle('on', autoOn);
+    autoBtn.textContent = autoOn ? '■ 停止节奏' : '▶ 自动节奏';
+    clearTimeout(timer);
+    if (autoOn) { initAudio(); if (!chord) setChord('Em'); step = 0; tick(); }
+    autoBtn.blur();
+  });
+
+  // ================= 键盘 =================
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'arrowdown') { e.preventDefault(); strum('down'); }
+    else if (k === 'arrowup') { e.preventDefault(); strum('up'); }
+    else if (k === 'escape' || k === '0') setChord(null);
+    else if (k >= '1' && k <= '6') {
+      const i = 6 - parseInt(k, 10);                               // 1 = 高音 E 弦
+      const f = chord ? chord[i] : 0;
+      if (f >= 0) pluck(i, f, 0.85);
+    } else {
+      const c = CHORDS.find(c => c[2] === k);
+      if (c) setChord(c[0]);
+    }
+  });
+})();
+</script>
+</body>
+</html>
